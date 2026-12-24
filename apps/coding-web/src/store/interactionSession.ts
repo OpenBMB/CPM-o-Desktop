@@ -1544,7 +1544,12 @@ export const useInteractionSessionStore = create<InteractionSessionState>()((set
       const id = deviceId ?? get().cameraDeviceId;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: id !== undefined ? { deviceId: { exact: id } } : true,
+          // 首帧尺寸也会限制后续屏幕共享。优先请求 720p，允许设备回退。
+          video: {
+            ...(id !== undefined ? { deviceId: { exact: id } } : {}),
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
         });
         clearCameraTrouble();
         attachVideoSources({ main: stream }, 'camera');
