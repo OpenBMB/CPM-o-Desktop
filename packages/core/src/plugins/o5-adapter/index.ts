@@ -409,6 +409,7 @@ export const o5ConfigSpec = defineConfigSpec({
     queueGate: z.boolean(),
     queueDoneTimeoutMs: z.number().int().positive(),
     mediaMode: z.enum(['audio', 'video']),
+    maxSliceNums: z.enum(['default', '1', '2', '3', '4']),
     generateAudio: z.boolean(),
     checkpointProfileId: z.string(),
     unitPolicy: z.record(z.unknown()),
@@ -467,6 +468,7 @@ export const o5ConfigSpec = defineConfigSpec({
     queueGate: true,
     queueDoneTimeoutMs: 30_000,
     mediaMode: 'audio' as const,
+    maxSliceNums: 'default' as const,
     generateAudio: true,
     checkpointProfileId: '',
     unitPolicy: {},
@@ -718,6 +720,11 @@ export const o5ConfigSpec = defineConfigSpec({
       tier: 'advanced',
     },
     mediaMode: { label: '媒体模式', help: 'audio / video（变更下次会话生效）。', tier: 'advanced' },
+    maxSliceNums: {
+      label: '最大视觉切片数',
+      help: '下次视频会话生效。默认由服务端决定。切片越多，能保留的画面细节越多，编码开销也越高。实际切片数受画面分辨率限制。',
+      tier: 'advanced',
+    },
     generateAudio: { label: '生成音频', help: '关闭后仅文本响应（默认开）。', tier: 'advanced' },
     checkpointProfileId: {
       label: 'Checkpoint Profile ID',
@@ -1563,6 +1570,9 @@ export class O5Adapter extends ConfigurablePlugin<typeof o5ConfigSpec.schema> {
         tools: this.sessionFcEnabled && caps.foregroundTools ? this.initToolDefinitions(params.tools, params.forcedToolNames) : [],
       },
     };
+    if (init.input_mode === 'omni' && config.maxSliceNums !== 'default') {
+      init.max_slice_nums = Number(config.maxSliceNums);
+    }
     // checkpoint 断言 / unit_policy / 调度模式只在工具调用开着时发；
     // decoding_policy：semantic-v5 发，且关工具调用（fc=false）也发——不发服务端回到缺省 raise_protocol_error
     if (this.sessionFcEnabled && isSemanticDialect(this.config.dialect)) {

@@ -556,6 +556,7 @@ include 路径相对声明它的文件解析，可嵌套；按数组顺序合并
 | `queueGate` | boolean | `true` | 高级 | 网关队列门控：semantic-v5 生效：连接后等网关 session.queue_done 再发 init（outbox 缓存）。直连 worker（无网关队列帧）请关闭，否则会等到超时。变更下次连接生效。 |
 | `queueDoneTimeoutMs` | number | `30000` | 高级 | 队列门控超时(ms)：等待 session.queue_done 期间，排队进度最多允许停这么久。网关排队时约每 3 秒发一条 session.queue_update，每收到一条（含 session.queued）都重新计时——排得再久，只要进度还在来就一直等；进度停了这么久仍没等到 queue_done，以 session.closed(queue_gate_timeout) 报错并断开。 |
 | `mediaMode` | enum(audio / video) | `"audio"` | 高级 | 媒体模式：audio / video（变更下次会话生效）。 |
+| `maxSliceNums` | enum(default / 1 / 2 / 3 / 4) | `"default"` | 高级 | 最大视觉切片数：下次视频会话生效。默认由服务端决定。切片越多，能保留的画面细节越多，编码开销也越高。实际切片数受画面分辨率限制。 |
 | `generateAudio` | boolean | `true` | 高级 | 生成音频：关闭后仅文本响应（默认开）。 |
 | `checkpointProfileId` | string | `""` | 高级 | Checkpoint Profile ID：FC checkpoint 的训练配置标识。留空 = 跟随部署（推荐）：session.init 不带 checkpoint_profile_id，部署按启动时注册的 Checkpoint Profile 走；填了就随 init 发送，必须与部署注册的一致，否则会话被拒（conflicts with Checkpoint Profile value）。在「模型与端点」里「使用」某个已保存端点时按该端点重写（没钉 profile 的端点写空 = 跟随部署）。 |
 | `unitPolicy` | json | `{}` | 高级 | FC Unit Policy：FC unit 资源策略，随 semantic-v5 session.init 发送（留空 {} = 不发，跟随部署）。 |

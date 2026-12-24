@@ -61,7 +61,14 @@ describe('semantic v5 compatibility', () => {
       .toEqual({contextTokens:32768});
   });
 
-  it.each(['audio', 'video'] as const)('sends actual adapter v5 init over WebSocket in %s mode', async (mediaMode) => {
+  it.each([
+    { mediaMode: 'audio', limit: '4', fc: true },
+    { mediaMode: 'video', limit: 'default', fc: true },
+    { mediaMode: 'video', limit: '1', fc: true },
+    { mediaMode: 'video', limit: '2', fc: false },
+    { mediaMode: 'video', limit: '3', fc: true },
+    { mediaMode: 'video', limit: '4', fc: true },
+  ] as const)('sends v5 init over WebSocket ($mediaMode, slices=$limit, fc=$fc)', async ({ mediaMode, limit, fc }) => {
     const server = new WebSocketServer({host:'127.0.0.1',port:0});
     servers.push(server);
     await new Promise<void>((resolve) => server.once('listening',resolve));
@@ -82,9 +89,10 @@ describe('semantic v5 compatibility', () => {
       standaloneEnabled:true})) {
       ctx.configCenter.set('o5-adapter',key,value);
     }
+    if (limit !== 'default') ctx.configCenter.set('o5-adapter', 'maxSliceNums', limit);
     ctx.plugin(o5AdapterPlugin);
     await new Promise((resolve) => setImmediate(resolve));
-    ctx.o5.resetTransport({mediaMode,fc:true});
+    ctx.o5.resetTransport({ mediaMode, fc });
     expect(ctx.o5.pinSessionAudio()).toBeUndefined();
     ctx.o5.ws.send(ctx.o5.buildInit({taskPrompt:'test',tools:[]}));
     await ctx.o5.connect();
@@ -92,9 +100,14 @@ describe('semantic v5 compatibility', () => {
     const expectedMode = mediaMode === 'video' ? 'omni' : 'audio';
     expect(requestUrl).toBe(`/e/eval/v1/realtime?mode=${expectedMode}&ref_audio_lang=zh`);
     expect(wire).toMatchObject({type:'session.init',payload:{protocol_version:'5',input_mode:expectedMode}});
+    if (mediaMode === 'video' && limit !== 'default') {
+      expect(wire.payload.max_slice_nums).toBe(Number(limit));
+    } else {
+      expect(wire.payload).not.toHaveProperty('max_slice_nums');
+    }
     expect(wire.payload.tts_prompt_audio).toBeUndefined();
     expect(wire.payload.system.segments).toEqual([{ kind: 'text', text: 'test' }]);
     expect(ctx.o5.sessionAudioSha256).toEqual({});
-    expect(ctx.o5.textChannelSupported).toBe(true);
+    expect(ctx.o5.textChannelSupported).toBe(fc);
   });
 });
