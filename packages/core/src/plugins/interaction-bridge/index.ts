@@ -1722,6 +1722,8 @@ class CoreInteractionDuplex implements InteractionDuplex {
   private readonly pipes = new PipeLedger();
   /** 助手口播回合序号（新 spoken turn 开始时 +1；随 audio.out / transcript.delta 下发）。 */
   private assistantTurn = 0;
+  /** turn_eos 后同一 unit 还可能下发尾音。换代后 unit_index 会从头计数。 */
+  private endedSpeech?: { generation: number; unit: number; turn: number; interrupted: boolean };
   /** 用户打断后丢弃被打断回合的残留口播（音频/文字），直到该回合收束（listen/turn_eos）。 */
   private suppressResidual = false;
   /** 委派路由串行队列（同会话后到的话等前一句判定执行完再判）与在途计数。 */
@@ -3676,16 +3678,23 @@ class CoreInteractionDuplex implements InteractionDuplex {
           this.noteResidualDropped(event.audio !== undefined && event.audio !== '', event.text);
           break;
         }
-        // 回填兜底只认「新开的 spoken turn」：回填常落在垫场口播（"我帮你查一下…"）还没念完的当口，
-        // 垫场的后续 delta 不算"念了结果"——9-03 真机现场就是垫场 turn_eos 之后一直 listen 不念结论
-        if (!this.speaking) {
-          this.clearSpeakNudge();
-          this.assistantTurn += 1; // 新回合：口播回合号随 audio.out / transcript.delta 下发
+        const ended = this.endedSpeech;
+        const tail = ended && ended.generation === this.modelGeneration && ended.unit === event.unit_index &&
+          event.text === '' && !!event.audio;
+        if (tail) {
+          if (ended.interrupted || ended.turn !== this.assistantTurn) break;
+        } else {
+          // 回填兜底只认「新开的 spoken turn」：回填常落在垫场口播（"我帮你查一下…"）还没念完的当口，
+          // 垫场的后续 delta 不算"念了结果"——9-03 真机现场就是垫场 turn_eos 之后一直 listen 不念结论
+          if (!this.speaking) {
+            this.clearSpeakNudge();
+            this.assistantTurn += 1; // 新回合：口播回合号随 audio.out / transcript.delta 下发
+          }
+          this.speaking = true;
+          // 回合内首个 spoken.delta：补「说完→开口」总首响 span（turn-trace 内部每回合一次）
+          this.center.context.turnTrace?.markFirstSpeak(this.sessionId);
+          this.settlePendingSpeakMarks();
         }
-        this.speaking = true;
-        // 回合内首个 spoken.delta：补「说完→开口」总首响 span（turn-trace 内部每回合一次）
-        this.center.context.turnTrace?.markFirstSpeak(this.sessionId);
-        this.settlePendingSpeakMarks();
         if (event.text !== '') {
           this.emit({ type: 'transcript.delta', role: 'assistant', text: event.text, turn: this.assistantTurn });
           this.noteTitle(event.text, 'assistant');
@@ -3717,7 +3726,10 @@ class CoreInteractionDuplex implements InteractionDuplex {
             // 浏览器伴读的翻页闸门按下发的口播时长估算浏览器播放尾巴
             this.readingCompanion?.noteAudio(pcm16.length, OUTPUT_SAMPLE_RATE);
             // 录音旁路：audio.out 起开 spoken turn 聚合（24k PCM16；带回合号，一个回合一行）
-            if (this.sessionId !== undefined) this.center.context.recording?.feedAssistantAudio(this.sessionId, pcm16, this.assistantTurn);
+            if (this.sessionId !== undefined) {
+              this.center.context.recording?.feedAssistantAudio(this.sessionId, pcm16, this.assistantTurn);
+              if (tail) this.center.context.recording?.endAssistantTurn(this.sessionId);
+            }
           } catch {
             // 形状异常的音频帧丢弃
           }
@@ -3725,6 +3737,14 @@ class CoreInteractionDuplex implements InteractionDuplex {
         break;
       }
       case 'response.spoken.end':
+        if (event.reason === 'turn_eos') {
+          this.endedSpeech = event.unit_index === undefined ? undefined : {
+            generation: this.modelGeneration,
+            unit: event.unit_index,
+            turn: this.assistantTurn,
+            interrupted: this.suppressResidual,
+          };
+        }
         // 打断残留期：被打断回合以 listen / turn_eos 收束后，下一段口播才是新回合
         if (this.suppressResidual) {
           if (event.reason === 'listen' || event.reason === 'turn_eos') {
@@ -6845,6 +6865,7 @@ class CoreInteractionDuplex implements InteractionDuplex {
   // ── 打断（即时，不等下一拍） ──
 
   private interrupt(): void {
+    if (this.endedSpeech) this.endedSpeech.interrupted = true;
     // 进行中回合闭合为 interrupted（用户打断）
     this.center.context.turnTrace?.endTurn(this.sessionId, 'interrupted');
     // 正在口播时被打断：该回合还在路上的残留口播（模型未必下一拍就停）丢弃到它收束为止

@@ -100,9 +100,43 @@ describe('模型让位（被插话后直接转 listen）', () => {
     listenUnit(ctx, 2);
     expect(ofType(messages, 'session.state').some((state) => state.interrupted === true)).toBe(false);
   });
+
+  it('turn_eos 后同一 unit 的尾音沿用原回合，下一拍 listen 不清空播放队列', async () => {
+    const { ctx, messages } = await createHarness();
+    speakUnit(ctx, 0, '说完了', 'turn_eos');
+    ctx.o5.ws.dispatch({ type: 'response.spoken.delta', unit_index: 0, audio: AUDIO });
+    listenUnit(ctx, 1);
+    expect(ofType(messages, 'audio.out').map((frame) => frame.turn)).toEqual([1, 1]);
+    expect(ofType(messages, 'session.state').some((state) => state.interrupted)).toBe(false);
+
+    ctx.o5.ws.dispatch({ type: 'response.spoken.delta', unit_index: 2, audio: AUDIO });
+    expect(ofType(messages, 'audio.out').at(-1)?.turn).toBe(2);
+    listenUnit(ctx, 3);
+    expect(ofType(messages, 'session.state').at(-1)).toMatchObject({ interrupted: true, interruptedTurn: 2 });
+  });
+
+  it('新回合开口后丢弃上一回合迟到的尾音', async () => {
+    const { ctx, messages } = await createHarness();
+    speakUnit(ctx, 1, '第一句', 'turn_eos');
+    speakUnit(ctx, 2, '第二句', 'slot_eos');
+    ctx.o5.ws.dispatch({ type: 'response.spoken.delta', unit_index: 1, audio: AUDIO });
+    expect(ofType(messages, 'audio.out').map((frame) => frame.turn)).toEqual([1, 2]);
+  });
 });
 
 describe('用户打断后丢弃残留口播', () => {
+  it.each(['before', 'after'])('手动打断（%s turn_eos）后不再播放尾音', async (when) => {
+    const { ctx, messages, duplex } = await createHarness();
+    speakUnit(ctx, 1, '第一句', 'slot_eos');
+    const interrupt = () => duplex.handleClientMessage({ type: 'control', action: 'interrupt' });
+    if (when === 'before') interrupt();
+    ctx.o5.ws.dispatch({ type: 'response.spoken.end', unit_index: 2, reason: 'turn_eos' });
+    if (when === 'after') interrupt();
+    ctx.o5.ws.dispatch({ type: 'response.spoken.delta', unit_index: 2, audio: AUDIO });
+    speakUnit(ctx, 3, '下一句', 'turn_eos');
+    expect(ofType(messages, 'audio.out').map((frame) => frame.turn)).toEqual([1, 2]);
+  });
+
   it('打断后被打断回合的残留 audio/文字不再下发，回合收束后的新回合照常（回合号 +1）', async () => {
     const { ctx, messages, duplex } = await createHarness();
     speakUnit(ctx, 1, '这是一段很长的', 'slot_eos');
