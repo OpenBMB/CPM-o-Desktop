@@ -60,7 +60,7 @@ describe('协议与名字', () => {
     expect(local.voiceUnavailableOf('future-x')).toBe('other');
   });
   it('预置音色按 preset.key 出当前语言（六语都有 7 个名字），不显示服务端名字；用户音色用库里的名字', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const presets = getMessages(locale).voices.names.presets;
       expect(Object.keys(presets).sort(), locale).toEqual([...protocol.VOICE_PRESET_KEYS].sort());
       expect(new Set(Object.values(presets)).size, locale).toBe(protocol.VOICE_PRESET_KEYS.length);

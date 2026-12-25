@@ -163,7 +163,7 @@ describe('入口：开始页「管理音色…」/ 对话页「音色设置」',
 
 describe('六语', () => {
   it('分组名 / 描述 / 搜索关键词 / 说明栏文案齐全；说明栏讲清只对 semantic-v5、下一场生效', () => {
-    const labels: Record<string, string> = { 'zh-CN': '音色', en: 'Voice', fr: 'Voix', ru: 'Голос', ja: '音色', ko: '음색' };
+    const labels: Record<string, string> = { 'zh-CN': '音色', en: 'Voice', fr: 'Voix', 'pt-BR': 'Voz', ru: 'Голос', ja: '音色', ko: '음색' };
     for (const locale of LOCALES) {
       const m = getMessages(locale);
       expect(m.settings.sections.voice.label, locale).toBe(labels[locale]);

@@ -1,0 +1,56 @@
+/** Textos da superfície "automation" (devem espelhar zh-CN/automation.ts). */
+import type { automation as zh } from '../zh-CN/automation';
+import type { Shape } from '../zh-CN';
+
+export const automation: Shape<typeof zh> = {
+  ruleSummary: {
+    arrow: '→',
+    quote: (text) => `“${text}”`,
+    list: (items) => items.join(', '),
+    anyPerson: 'Qualquer pessoa cadastrada',
+    allSchedules: 'Todas as tarefas agendadas',
+    unboundSchedule: 'Nenhuma tarefa agendada vinculada',
+    cronExpr: (expr) => `cron ${expr}`,
+    notSet: 'Não definido',
+    tooltipTrigger: (trigger) => `Gatilho: ${trigger}`,
+    tooltipAction: (action) => `Ação: ${action}`,
+  },
+  perception: {
+    title: 'Palavra de ativação e detecção de rosto',
+    notWired: 'A palavra de ativação e a detecção de rosto não estão conectadas',
+    notWiredDetail: 'Quando o gateway de percepção do core estiver conectado, o status dos motores de palavra de ativação e de rosto aparecerá aqui.',
+    engine: { kws: 'Detecção de palavra de ativação (KWS)', face: 'Gatilho por rosto' },
+    state: { ready: 'Pronto', degraded: 'Degradado', off: 'Desativado', unavailable: 'Indisponível' },
+    turnOnIn: 'Ative em ',
+    failed: (detail) => `Falha ao iniciar: ${detail}`,
+    keywordsLabel: 'Palavras de ativação',
+    keywordsEmpty: 'Nenhuma palavra de ativação ainda',
+    editKeywords: 'Alterar',
+    quote: (word) => `“${word}”`,
+    list: (items) => items.join(', '),
+    either: (items) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} ou ${items[items.length - 1]}`),
+    modelBundled: 'O modelo de palavra de ativação vem com o app; não há nada para baixar.',
+    missingDev: (list) => `Faltam arquivos de modelo (${list}), então o recurso está desativado por enquanto. Desenvolvedores: execute o comando abaixo na raiz do projeto e reinicie o servidor:`,
+    missingDesktopKws: (list) =>
+      `Não foi possível colocar na pasta de dados o modelo de palavra de ativação que vem com o app (faltando: ${list}), então o recurso está desativado por enquanto. Reiniciar o CPM-o Desktop o restaura; se não resolver, reinstale o app.`,
+    missingDesktopFace: 'Os modelos de rosto não vêm com o app por motivos de licença, então o gatilho por rosto não pode ser usado.',
+    gallery: (count) => `Biblioteca de rostos: ${count} ${count === 1 ? 'cadastrado' : 'cadastrados'} · ajuste os limiares de correspondência e a histerese em `,
+    galleryAfter: '.',
+    wake: {
+      anyWakeWord: 'uma palavra de ativação',
+      title: 'Chamar pelo nome para conversar',
+      listening: (words) => `A mascote está ouvindo: diga ${words} para começar uma conversa.`,
+      off: (words) => `Desativado: dizer ${words} não inicia uma conversa no momento.`,
+      notListening: 'Ativado, mas sem ouvir no momento.',
+      petHidden: 'Ativado, mas a mascote não está visível, então não está ouvindo.',
+      kwsNotRunning: 'Ativado, mas a detecção de palavra de ativação não está em execução, então chamar o nome não faz nada.',
+      unknown: (words) => `Ativado: enquanto a mascote estiver visível e não houver conversa em andamento, diga ${words} para começar uma conversa.`,
+      offHint: 'Quando ativado, ouve enquanto a mascote está visível e não há conversa em andamento. Durante a escuta o microfone fica aberto (o indicador de microfone do sistema fica aceso); o áudio é usado apenas neste computador para identificar a palavra de ativação e não é gravado.',
+      conditions: 'Só ouve enquanto a mascote está visível, não há conversa em andamento e o microfone está permitido; dizer uma palavra de ativação durante uma conversa não inicia outra.',
+      browserHint: 'No navegador não há janela da mascote; a página de prévia /pet ouve enquanto está aberta.',
+      switchOn: 'Ativado',
+      switchOff: 'Desativado',
+      toggleFailed: (reason) => `Não foi possível alternar: ${reason}`,
+    },
+  },
+};

@@ -114,7 +114,7 @@ describe('预设显示名六语齐全', () => {
       for (const preset of BRAIN_PROVIDERS) {
         const name = names[preset.id];
         expect(typeof name === 'string' && name !== '', preset.id).toBe(true);
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(name), `${locale} ${preset.id}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(name), `${locale} ${preset.id}`).toBe(false);
       }
     });
   }

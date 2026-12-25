@@ -87,8 +87,8 @@ describe('自定义文案模板转换', () => {
   it('字符串叶子直用；函数叶子按占位符重建函数；缺项 / 类型不对 / 多余键忽略并回落 en → zh-CN', () => {
     registerCustomLocaleMessages('xx-Test', {
       common: {
-        save: 'Salvar',
-        savedVersion: 'Salvo (versão v{0})',
+        save: 'Guardar',
+        savedVersion: 'Guardado (versión v{0})',
         duration: { hoursMinutes: '{0} h {1} min' },
         cancel: 123,
         status: { ok: 'OK!' },
@@ -97,8 +97,8 @@ describe('自定义文案模板转换', () => {
       extraNotInReference: { anything: 'ignored' },
     });
     const messages = getMessages('xx-Test');
-    expect(messages.common.save).toBe('Salvar');
-    expect(messages.common.savedVersion(7)).toBe('Salvo (versão v7)');
+    expect(messages.common.save).toBe('Guardar');
+    expect(messages.common.savedVersion(7)).toBe('Guardado (versión v7)');
     expect(messages.common.duration.hoursMinutes(2, 5)).toBe('2 h 5 min');
     // 类型不对 → 回落 en
     expect(messages.common.cancel).toBe(getMessages('en').common.cancel);
@@ -141,20 +141,20 @@ describe('自定义文案模板转换', () => {
 describe('自定义 config 覆盖层', () => {
   it('带 config 时按 namespace / field 替换并回落 en；形状不对的条目被清洗；没带 config 时回落 en', () => {
     registerCustomLocaleConfig('xx-Test', {
-      namespaces: { appearance: { label: 'Aparência' }, broken: { description: 'no label' } },
-      fields: { 'appearance.theme': { label: 'Tema', help: 'Escolha o tema' }, 'other.x': { help: 'no label' } },
+      namespaces: { appearance: { label: 'Apariencia' }, broken: { description: 'no label' } },
+      fields: { 'appearance.theme': { label: 'Tema', help: 'Elige el tema' }, 'other.x': { help: 'no label' } },
     });
     const overlay = getConfigOverlay('xx-Test');
     expect(overlay).toEqual({
-      namespaces: { appearance: { label: 'Aparência' } },
-      fields: { 'appearance.theme': { label: 'Tema', help: 'Escolha o tema' } },
+      namespaces: { appearance: { label: 'Apariencia' } },
+      fields: { 'appearance.theme': { label: 'Tema', help: 'Elige el tema' } },
     });
     const localized = localizeDescriptor(descriptor(), 'xx-Test');
-    expect(localized.label).toBe('Aparência');
+    expect(localized.label).toBe('Apariencia');
     // description 没给 → 回落 en 覆盖层
     expect(localized.description).toBe(getConfigOverlay('en')?.namespaces.appearance?.description);
     expect(localized.fields[0]?.uiHint.label).toBe('Tema');
-    expect(localized.fields[0]?.uiHint.help).toBe('Escolha o tema');
+    expect(localized.fields[0]?.uiHint.help).toBe('Elige el tema');
     // 没有提供的 namespace → 回落 en 覆盖层
     const asr = localizeDescriptor({ namespace: 'asr', label: '语音', version: 1, fields: [] }, 'xx-Test');
     expect(asr.label).toBe(getConfigOverlay('en')?.namespaces.asr?.label);
@@ -172,84 +172,89 @@ describe('自定义 config 覆盖层', () => {
 
 describe('antd / 元数据 / 语言匹配', () => {
   it('antd：内置语言用各自语言包，自定义语言回落 enUS', () => {
-    registerCustomLocaleMeta('pt-BR', { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
+    registerCustomLocaleMeta('es-MX', { native: 'Español (México)', english: 'Spanish (Mexico)', htmlLang: 'es-MX', intl: 'es-MX' });
     expect(antdLocaleFor('fr')).toBe(ANTD_LOCALES.fr);
     expect(antdLocaleFor('en')).toBe(ANTD_LOCALES.en);
-    expect(antdLocaleFor('pt-BR')).toBe(ANTD_LOCALES.en);
+    expect(antdLocaleFor('es-MX')).toBe(ANTD_LOCALES.en);
   });
 
   it('语言切换器列出自定义语言包的 native 名（可选中）', () => {
-    registerCustomLocaleMeta('pt-BR', { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
-    registerCustomLocaleMessages('pt-BR', { common: { save: 'Salvar' } });
-    seedStore(useLocaleStore, { preference: 'pt-BR', locale: 'pt-BR' });
+    registerCustomLocaleMeta('es-MX', { native: 'Español (México)', english: 'Spanish (Mexico)', htmlLang: 'es-MX', intl: 'es-MX' });
+    registerCustomLocaleMessages('es-MX', { common: { save: 'Guardar' } });
+    seedStore(useLocaleStore, { preference: 'es-MX', locale: 'es-MX' });
     const html = renderToStaticMarkup(createElement(LocaleSwitcher));
-    expect(html).toContain('Português (Brasil)');
+    expect(html).toContain('Español (México)');
     seedStore(useLocaleStore, { preference: 'auto', locale: 'en' });
   });
 
   it('元数据注册与代码校验：内置码 / 非法 code 被忽略；intl 坏标签回落 en；未注册码按代码派生', () => {
-    registerCustomLocaleMeta('pt-BR', { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
+    registerCustomLocaleMeta('es-MX', { native: 'Español (México)', english: 'Spanish (Mexico)', htmlLang: 'es-MX', intl: 'es-MX' });
     registerCustomLocaleMeta('xx-BadIntl', { native: 'Nativo', intl: 'not valid!!' });
     registerCustomLocaleMeta('xx--Bad', { native: 'Bad Intl', intl: 'not valid!!' });
     registerCustomLocaleMeta('en', { native: 'Shadow' });
     registerCustomLocaleMeta('bad code', { native: 'Bad' });
-    expect(isCustomLocaleCode('pt-BR')).toBe(true);
+    expect(isCustomLocaleCode('es-MX')).toBe(true);
     expect(isCustomLocaleCode('en')).toBe(false);
-    expect(isCustomLocaleCode('pt_BR')).toBe(true);
+    expect(isCustomLocaleCode('es_MX')).toBe(true);
     expect(isCustomLocaleCode('../x')).toBe(false);
-    expect(isBuiltinLocale('pt-BR')).toBe(false);
-    expect(isKnownLocale('pt-BR')).toBe(true);
+    expect(isBuiltinLocale('es-MX')).toBe(false);
+    expect(isKnownLocale('es-MX')).toBe(true);
     expect(isKnownLocale('xx-Missing')).toBe(false);
-    expect(customLocaleCodes()).toEqual(['pt-BR', 'xx--Bad', 'xx-BadIntl']);
-    expect(availableLocales().slice(0, 6)).toEqual(['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko']);
-    expect(availableLocales()).toContain('pt-BR');
-    expect(localeMeta('pt-BR')).toEqual({ native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
+    expect(customLocaleCodes()).toEqual(['es-MX', 'xx--Bad', 'xx-BadIntl']);
+    expect(availableLocales().slice(0, 7)).toEqual(['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko']);
+    expect(availableLocales()).toContain('es-MX');
+    expect(localeMeta('es-MX')).toEqual({ native: 'Español (México)', english: 'Spanish (Mexico)', htmlLang: 'es-MX', intl: 'es-MX' });
     expect(localeMeta('xx-BadIntl').intl).toBe('xx-badintl');
     expect(localeMeta('xx--Bad').intl).toBe('en');
     expect(localeMeta('xx-BadIntl').native).toBe('Nativo');
-    expect(intlTag('pt-BR')).toBe('pt-BR');
+    expect(intlTag('es-MX')).toBe('es-MX');
     // 未注册的 code：intl 按代码规范化（不抛），native 兜底 code
-    expect(localeMeta('pt-br')).toMatchObject({ native: 'pt-br', htmlLang: 'pt-br', intl: 'pt-BR' });
+    expect(localeMeta('es-mx')).toMatchObject({ native: 'es-mx', htmlLang: 'es-mx', intl: 'es-MX' });
   });
 
   it('系统语言匹配：精确大小写不敏感 → 主语言子标签自定义 → 内置 → 英文回落', () => {
-    registerCustomLocaleMeta('pt-BR', { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
+    registerCustomLocaleMeta('es-MX', { native: 'Español (México)', english: 'Spanish (Mexico)', htmlLang: 'es-MX', intl: 'es-MX' });
     expect(matchBuiltinLocale('zh-TW')).toBe('zh-CN');
-    expect(matchLocale('pt-BR')).toBe('pt-BR');
-    expect(matchLocale('pt-br')).toBe('pt-BR');
-    expect(matchLocale('PT_BR')).toBe('pt-BR');
-    // 主语言子标签匹配自定义（pt-PT / pt → pt-BR）
-    expect(matchLocale('pt-PT')).toBe('pt-BR');
-    expect(matchLocale('pt')).toBe('pt-BR');
+    expect(matchLocale('es-MX')).toBe('es-MX');
+    expect(matchLocale('es-mx')).toBe('es-MX');
+    expect(matchLocale('ES_MX')).toBe('es-MX');
+    // 主语言子标签匹配自定义（es-ES / es → es-MX）
+    expect(matchLocale('es-ES')).toBe('es-MX');
+    expect(matchLocale('es')).toBe('es-MX');
     // 没有自定义主语言匹配时回落内置
     expect(matchLocale('fr-CA')).toBe('fr');
     expect(matchLocale('de-DE')).toBeUndefined();
-    expect(detectLocale(['pt-PT', 'en-US'])).toBe('pt-BR');
-    expect(detectLocale(['pt', 'fr-FR'])).toBe('pt-BR');
-    expect(detectLocale(['en-US', 'pt-BR'])).toBe('en');
+    expect(detectLocale(['es-ES', 'en-US'])).toBe('es-MX');
+    expect(detectLocale(['es', 'fr-FR'])).toBe('es-MX');
+    expect(detectLocale(['en-US', 'es-MX'])).toBe('en');
     expect(detectLocale(['de-DE', 'fr-FR'])).toBe('fr');
     expect(detectLocale([])).toBe('en');
-    expect(resolveLocale('auto', ['pt-PT'])).toBe('pt-BR');
+    expect(resolveLocale('auto', ['es-ES'])).toBe('es-MX');
     expect(resolveLocale('auto', ['de-DE'])).toBe('en');
-    expect(resolveLocale('pt-BR', ['en-US'])).toBe('pt-BR');
-    expect(resolveLocale('pt-br', ['en-US'])).toBe('pt-BR');
+    expect(resolveLocale('es-MX', ['en-US'])).toBe('es-MX');
+    expect(resolveLocale('es-mx', ['en-US'])).toBe('es-MX');
     expect(resolveLocale('xx-Missing', ['en-US'])).toBe('en');
+    // 内置 pt-BR：装了 pt-PT 包时，pt-BR 系统仍用内置，pt-PT 系统用自定义包
+    expect(matchLocale('pt-PT')).toBe('pt-BR');
+    registerCustomLocaleMeta('pt-PT', { native: 'Português (Portugal)' });
+    expect(matchLocale('pt-BR')).toBe('pt-BR');
+    expect(matchLocale('pt-PT')).toBe('pt-PT');
   });
 });
 
 describe('异步加载自定义语言包（/api/v1/i18n/locales）', () => {
   const localePayload = {
-    code: 'pt-BR',
-    native: 'Português (Brasil)',
-    english: 'Portuguese (Brazil)',
-    htmlLang: 'pt-BR',
-    intl: 'pt-BR',
-    messages: { common: { save: 'Salvar', savedVersion: 'Salvo (versão v{0})' } },
-    config: { namespaces: { appearance: { label: 'Aparência' } } },
+    code: 'es-MX',
+    native: 'Español (México)',
+    english: 'Spanish (Mexico)',
+    htmlLang: 'es-MX',
+    intl: 'es-MX',
+    messages: { common: { save: 'Guardar', savedVersion: 'Guardado (versión v{0})' } },
+    config: { namespaces: { appearance: { label: 'Apariencia' } } },
   };
 
-  it('偏好 auto：系统 pt-PT 初始为 en；加载 pt-BR 后自动切到 pt-BR（元数据 / 文案 / 配置 / antd / htmlLang 全生效）', async () => {
-    const store = installFakeWindow(['pt-PT', 'en-US']);
+  it('偏好 auto：系统 es-ES 初始为 en；加载 es-MX 后自动切到 es-MX（元数据 / 文案 / 配置 / antd / htmlLang 全生效）', async () => {
+    const store = installFakeWindow(['es-ES', 'en-US']);
     // store 在模块加载时可能没读假 window；显式写 auto 并确认初始解析为 en
     useLocaleStore.getState().setPreference('auto');
     expect(store.has(LOCALE_STORAGE_KEY)).toBe(false);
@@ -259,64 +264,64 @@ describe('异步加载自定义语言包（/api/v1/i18n/locales）', () => {
     const api = mockApi({
       '/api/v1/i18n/locales': () => ({
         locales: [
-          { code: 'pt-BR', native: 'Português (Brasil)', english: 'Portuguese (Brazil)', source: 'user', valid: true, hasConfig: true },
+          { code: 'es-MX', native: 'Español (México)', english: 'Spanish (Mexico)', source: 'user', valid: true, hasConfig: true },
           { code: 'broken', native: 'broken', english: 'broken', source: 'user', valid: false, error: 'invalid_json', hasConfig: false },
         ],
       }),
-      '/api/v1/i18n/locales/pt-BR': () => localePayload,
+      '/api/v1/i18n/locales/es-MX': () => localePayload,
     });
     await loadCustomLocales();
     api.restore();
 
     const state = useLocaleStore.getState();
     expect(state.preference).toBe('auto');
-    expect(state.locale).toBe('pt-BR');
+    expect(state.locale).toBe('es-MX');
     expect(state.revision).toBeGreaterThan(beforeRevision);
-    expect(localeMeta('pt-BR')).toMatchObject({ native: 'Português (Brasil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
-    expect(getMessages('pt-BR').common.save).toBe('Salvar');
-    expect(getMessages('pt-BR').common.savedVersion(3)).toBe('Salvo (versão v3)');
-    expect(getMessages('pt-BR').common.cancel).toBe(getMessages('en').common.cancel);
-    expect(getConfigOverlay('pt-BR')?.namespaces.appearance?.label).toBe('Aparência');
-    expect(antdLocaleFor('pt-BR')).toBe(ANTD_LOCALES.en);
+    expect(localeMeta('es-MX')).toMatchObject({ native: 'Español (México)', htmlLang: 'es-MX', intl: 'es-MX' });
+    expect(getMessages('es-MX').common.save).toBe('Guardar');
+    expect(getMessages('es-MX').common.savedVersion(3)).toBe('Guardado (versión v3)');
+    expect(getMessages('es-MX').common.cancel).toBe(getMessages('en').common.cancel);
+    expect(getConfigOverlay('es-MX')?.namespaces.appearance?.label).toBe('Apariencia');
+    expect(antdLocaleFor('es-MX')).toBe(ANTD_LOCALES.en);
     expect(customLocaleLoadStateOf()).toBe('ready');
     // 无效条目被跳过（详情未请求）
     expect(api.calls.filter((call) => call.includes('broken'))).toEqual([]);
   });
 
-  it('偏好指定自定义语言：加载前保留 raw、加载后解析为 pt-BR 并保留在 localStorage', async () => {
+  it('偏好指定自定义语言：加载前保留 raw、加载后解析为 es-MX 并保留在 localStorage', async () => {
     const store = installFakeWindow(['en-US']);
-    useLocaleStore.getState().setPreference('pt-BR');
-    expect(store.get(LOCALE_STORAGE_KEY)).toBe('pt-BR');
+    useLocaleStore.getState().setPreference('es-MX');
+    expect(store.get(LOCALE_STORAGE_KEY)).toBe('es-MX');
     // 加载前未知自定义码 → 英文基准
     expect(useLocaleStore.getState().locale).toBe('en');
 
     const api = mockApi({
-      '/api/v1/i18n/locales': () => ({ locales: [{ code: 'pt-BR', native: 'Português (Brasil)', english: 'Portuguese (Brazil)', valid: true }] }),
-      '/api/v1/i18n/locales/pt-BR': () => localePayload,
+      '/api/v1/i18n/locales': () => ({ locales: [{ code: 'es-MX', native: 'Español (México)', english: 'Spanish (Mexico)', valid: true }] }),
+      '/api/v1/i18n/locales/es-MX': () => localePayload,
     });
     await loadCustomLocales();
     api.restore();
 
-    expect(useLocaleStore.getState().preference).toBe('pt-BR');
-    expect(useLocaleStore.getState().locale).toBe('pt-BR');
-    expect(store.get(LOCALE_STORAGE_KEY)).toBe('pt-BR');
-    expect(getMessages('pt-BR').common.save).toBe('Salvar');
+    expect(useLocaleStore.getState().preference).toBe('es-MX');
+    expect(useLocaleStore.getState().locale).toBe('es-MX');
+    expect(store.get(LOCALE_STORAGE_KEY)).toBe('es-MX');
+    expect(getMessages('es-MX').common.save).toBe('Guardar');
   });
 
-  it('?lang=pt-BR 在加载中待定，加载完成后生效并写入偏好；未知自定义码被忽略', async () => {
+  it('?lang=es-MX 在加载中待定，加载完成后生效并写入偏好；未知自定义码被忽略', async () => {
     installFakeWindow(['en-US']);
     useLocaleStore.getState().setPreference('auto');
     const api = mockApi({
-      '/api/v1/i18n/locales': () => ({ locales: [{ code: 'pt-BR', native: 'Português (Brasil)', english: 'Portuguese (Brazil)', valid: true }] }),
-      '/api/v1/i18n/locales/pt-BR': () => localePayload,
+      '/api/v1/i18n/locales': () => ({ locales: [{ code: 'es-MX', native: 'Español (México)', english: 'Spanish (Mexico)', valid: true }] }),
+      '/api/v1/i18n/locales/es-MX': () => localePayload,
     });
     const loading = loadCustomLocales();
     expect(customLocaleLoadStateOf()).toBe('loading');
-    expect(applyLocaleUrlPreset('?lang=pt-BR')).toBe(true);
+    expect(applyLocaleUrlPreset('?lang=es-MX')).toBe(true);
     await loading;
     api.restore();
-    expect(useLocaleStore.getState().preference).toBe('pt-BR');
-    expect(useLocaleStore.getState().locale).toBe('pt-BR');
+    expect(useLocaleStore.getState().preference).toBe('es-MX');
+    expect(useLocaleStore.getState().locale).toBe('es-MX');
 
     resetCustomLocalesForTests();
     installFakeWindow(['en-US']);
@@ -374,13 +379,13 @@ describe('异步加载自定义语言包（/api/v1/i18n/locales）', () => {
     expect(api.calls.filter((call) => call === '/api/v1/i18n/locales')).toHaveLength(1);
   });
 
-  it('finishCustomLocaleLoad 可重算 auto（预置自定义已注册时）：pt-PT → pt-BR', () => {
-    installFakeWindow(['pt-PT']);
-    registerCustomLocaleMeta('pt-BR', { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' });
+  it('finishCustomLocaleLoad 可重算 auto（预置自定义已注册时）：es-ES → es-MX', () => {
+    installFakeWindow(['es-ES']);
+    registerCustomLocaleMeta('es-MX', { native: 'Español (México)', english: 'Spanish (Mexico)', htmlLang: 'es-MX', intl: 'es-MX' });
     useLocaleStore.getState().setPreference('auto');
     finishCustomLocaleLoad();
-    expect(useLocaleStore.getState().locale).toBe('pt-BR');
+    expect(useLocaleStore.getState().locale).toBe('es-MX');
     expect(useLocaleStore.getState().preference).toBe('auto');
-    expect(localeMeta(useLocaleStore.getState().locale as Locale).htmlLang).toBe('pt-BR');
+    expect(localeMeta(useLocaleStore.getState().locale as Locale).htmlLang).toBe('es-MX');
   });
 });

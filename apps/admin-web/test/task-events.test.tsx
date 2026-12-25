@@ -74,7 +74,7 @@ describe('TaskEventKindPill / TaskEventBody', () => {
     for (const kind of TASK_EVENT_KINDS) {
       expect(render(<TaskEventKindPill kind={kind} />)).toContain(`>${zh.taskKinds[kind]}<`);
     }
-    for (const locale of ['en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const labels = getMessages(locale).activity.taskKinds;
       for (const kind of TASK_EVENT_KINDS) expect(labels[kind].trim()).not.toBe('');
     }

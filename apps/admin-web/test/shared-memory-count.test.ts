@@ -54,14 +54,14 @@ describe('sharedMemoryLabel', () => {
   });
 
   it('不再出现「0+」', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const words = getMessages(locale).start.options;
       expect(sharedMemoryLabel(words, sharedMemoryCount(overview(0))), locale).not.toMatch(/0\+|\b0\b/);
     }
   });
 
   it('确切条数不带「+」，只有回满才带', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const words = getMessages(locale).start.options;
       expect(sharedMemoryLabel(words, { kind: 'exact', count: 5 }), locale).not.toContain('+');
       expect(sharedMemoryLabel(words, { kind: 'exact', count: 5 }), locale).toContain('5');

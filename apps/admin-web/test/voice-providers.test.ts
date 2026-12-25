@@ -196,7 +196,7 @@ describe('六语显示名', () => {
         const name = t.providers[preset.id];
         expect(typeof name === 'string' && name !== '', `${locale}.${preset.id}`).toBe(true);
         expect(t.wsUrlHelp[preset.id]).not.toBe('');
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(name), `${locale}.${preset.id}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(name), `${locale}.${preset.id}`).toBe(false);
       }
       expect(t.providers.omni).toContain('MiniCPM-o');
       expect(t.providers['gpt-live']).toBe('OpenAI GPT-Live');
@@ -220,17 +220,17 @@ describe('六语显示名', () => {
       expect(t).not.toHaveProperty('unavailable');
       for (const [key, value] of Object.entries(t.gptLive)) {
         expect(typeof value === 'string' && value.trim() !== '', `${locale}.gptLive.${key}`).toBe(true);
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(value), `${locale}.gptLive.${key}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(value), `${locale}.gptLive.${key}`).toBe(false);
       }
       expect(t.gptLive.modelHelp).toContain('gpt-live-1');
       expect(t.gptLive.voiceHelp).toContain('marin');
       for (const [key, value] of Object.entries(t.geminiLive)) {
         expect(typeof value === 'string' && value.trim() !== '', `${locale}.geminiLive.${key}`).toBe(true);
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(value), `${locale}.geminiLive.${key}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(value), `${locale}.geminiLive.${key}`).toBe(false);
       }
       for (const [key, value] of Object.entries(t.qwenOmni)) {
         expect(typeof value === 'string' && value.trim() !== '', `${locale}.qwenOmni.${key}`).toBe(true);
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(value), `${locale}.qwenOmni.${key}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(value), `${locale}.qwenOmni.${key}`).toBe(false);
       }
       expect(t.geminiLive.modelHelp).toContain('models/gemini-4-live');
       expect(t.geminiLive.tokenHelp).toContain('x-goog-api-key');

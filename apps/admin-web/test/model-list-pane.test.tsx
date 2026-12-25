@@ -441,7 +441,7 @@ describe('六语', () => {
       expect(html).toContain(m.settings.modelsPanel.list.inUse);
       expect(html).toContain(m.settings.modelsPanel.list.add);
       expect(html).toContain(m.settings.modelsPanel.more.title(4));
-      if (locale === 'en' || locale === 'fr' || locale === 'ru') {
+      if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') {
         // 条目名是用户数据（测试里的 V3 本机 / 850187 测试 是中文），只看文案：去掉条目名再查
         const stripped = html.replace(/V3 本机|850187 测试|临时/g, '');
         expect(CJK.test(stripped), locale).toBe(false);

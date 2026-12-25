@@ -27,7 +27,7 @@ describe('capabilities 文案面', () => {
     });
   }
 
-  for (const locale of ['en', 'fr', 'ru'] as const) {
+  for (const locale of ['en', 'fr', 'pt-BR', 'ru'] as const) {
     it(`${locale}：没有中文残留`, () => {
       const t = getMessages(locale).capabilities;
       for (const path of leafPaths(t)) {

@@ -114,6 +114,11 @@ describe('deriveVoiceLink', () => {
         'Préparation du modèle… (23 s d’audio encore en attente)',
         'Modèle vocal connecté (environ 22 s de retard sur le temps réel ; les réponses seront retardées)',
       ],
+      'pt-BR': [
+        'Preparando o modelo… (faltam cerca de 12 s)',
+        'Preparando o modelo… (23 s de áudio ainda na fila)',
+        'Modelo de voz conectado (cerca de 22 s de atraso; as respostas vão demorar mais)',
+      ],
       ru: [
         'Подготовка модели… (осталось около 12 с)',
         'Подготовка модели… (в очереди ещё 23 с аудио)',
@@ -209,6 +214,7 @@ describe('deriveVoiceLink', () => {
         'En file d’attente (position 2 sur 5, environ 1 min)',
         'En file d’attente (position 2 sur 5, environ 40 s)',
       ],
+      'pt-BR': ['Na fila (posição 3)', 'Preparando o modelo…', 'Na fila (posição 2 de 5, cerca de 1 min)', 'Na fila (posição 2 de 5, cerca de 40 s)'],
       ru: ['В очереди (позиция 3)', 'Подготовка модели…', 'В очереди (позиция 2 из 5, ожидание около 1 мин)', 'В очереди (позиция 2 из 5, ожидание около 40 с)'],
       ja: ['順番待ち（3 番目）', 'モデルを準備しています…', '順番待ち（5 人中 2 番目、あと約 1 分）', '順番待ち（5 人中 2 番目、あと約 40 秒）'],
       ko: ['대기 중 (3번째)', '모델 준비 중…', '대기 중 (5명 중 2번째, 약 1분 남음)', '대기 중 (5명 중 2번째, 약 40초 남음)'],

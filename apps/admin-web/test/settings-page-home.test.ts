@@ -132,7 +132,7 @@ describe('六语：「已移到某页」提示与搜索落点小字', () => {
       expect(texts[0]).toContain('X');
       for (const text of texts) {
         expect(text, locale).toContain(page);
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(text), `${locale}: ${text}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(text), `${locale}: ${text}`).toBe(false);
       }
     });
   }

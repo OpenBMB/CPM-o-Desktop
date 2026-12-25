@@ -58,6 +58,7 @@ import { en as enConfig } from '../src/i18n/config/en';
 import { fr as frConfig } from '../src/i18n/config/fr';
 import { ja as jaConfig } from '../src/i18n/config/ja';
 import { ko as koConfig } from '../src/i18n/config/ko';
+import { ptBR as ptBRConfig } from '../src/i18n/config/pt-BR';
 import { ru as ruConfig } from '../src/i18n/config/ru';
 import { LOCALES, useLocaleStore } from '../src/i18n/locale';
 import { getMessages } from '../src/i18n/messages';
@@ -76,7 +77,7 @@ const INDEX_JSON = JSON.parse(fs.readFileSync(INDEX_FILE, 'utf8')) as { roles: A
 /** 清单里该被收下的角色 id（跳过 disabled: true，按展示顺序）——独立于被测的 parseRoleIndex 算一遍。 */
 const REGISTRY_ROLES = INDEX_JSON.roles.filter((role) => role.disabled !== true).map((role) => String(role.id));
 const REFERENCE_FILE = path.resolve(__dirname, '../../../docs/config-reference.md');
-const OVERLAYS = { en: enConfig, fr: frConfig, ru: ruConfig, ja: jaConfig, ko: koConfig };
+const OVERLAYS = { en: enConfig, fr: frConfig, 'pt-BR': ptBRConfig, ru: ruConfig, ja: jaConfig, ko: koConfig };
 
 /** zh 的 pet 字段标签 = 注册表原文：从 docs/config-reference.md 的 pet 段表格解析（说明列是「标签：说明」）。 */
 function zhPetLabels(): Record<string, string> {
@@ -578,7 +579,7 @@ describe('桌宠文案（六语）', () => {
   });
 
   it('非中文语言的桌宠文案里没有中文（日文按假名 / 汉字混排，不查）', () => {
-    for (const locale of ['en', 'fr', 'ru', 'ko'] as const) {
+    for (const locale of ['en', 'fr', 'pt-BR', 'ru', 'ko'] as const) {
       const text = getMessages(locale).settings;
       const strings = JSON.stringify({ pet: text.pet, section: text.sections.pet, special: text.special.pet });
       expect(strings, locale).not.toMatch(/[一-鿿]/);

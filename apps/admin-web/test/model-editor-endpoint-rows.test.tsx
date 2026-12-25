@@ -208,7 +208,7 @@ describe('六语', () => {
       for (const text of [t.editor.fields.tls, t.editor.fields.refAudioLang, t.editor.fields.refAudioLangOptions.zh, t.editor.fields.standalone, t.editor.tlsOptions.verify, t.editor.standaloneOptions.on, t.editor.tlsRecheck, t.presets.fill, t.presets.useExisting, t.editor.snapshotRecipe, t.editor.clearRecipe]) {
         expect(html, `${locale}: ${text}`).toContain(esc(text));
       }
-      if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(html.replace(/F9T3|GW-B/g, '')), locale).toBe(false);
+      if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(html.replace(/F9T3|GW-B/g, '')), locale).toBe(false);
     });
   }
 });

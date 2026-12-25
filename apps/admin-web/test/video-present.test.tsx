@@ -57,7 +57,7 @@ import { seedStore } from './helpers/ssrStore';
 
 const zh = getMessages('zh-CN');
 const t = zh.chat.videoPresent;
-const LOCALES = ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const;
+const LOCALES = ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const;
 
 function seedSession(partial: Partial<InteractionSessionState>): void {
   seedStore(useInteractionSessionStore, partial);
