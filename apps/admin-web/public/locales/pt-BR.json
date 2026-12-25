@@ -7,7 +7,7 @@
     "chat": {
       "header": {
         "previousSessionEnded": "Sessão anterior (encerrada)",
-        "newSessionHeldElsewhere": "Há uma sessão em execução no pet do desktop — só é possível ter uma sessão de voz por vez; encerre-a lá primeiro",
+        "newSessionHeldElsewhere": "Há uma sessão em execução no mascote da área de trabalho — só é possível ter uma sessão de voz por vez; encerre-a lá primeiro",
         "defaultTitle": "Conversa",
         "sharedMemory": "Memória compartilhada",
         "memorySpace": "Espaço de memória {0}",
@@ -29,8 +29,8 @@
         "connectionErrorTitle": "Problema de conexão",
         "connectionErrorHint": "Verifique se o admin-server está em execução e se /ws/interaction está acessível; depois tente novamente em \"Nova sessão\". ({0})",
         "replayHint": "Abaixo está uma reprodução reconstruída do registro do servidor; clique em \"Nova sessão\" para iniciar uma nova",
-        "followingPet": "Sessão em execução no pet do desktop · acompanhando ao vivo",
-        "followingHint": "Esta página espelha a conversa do pet em tempo real (somente leitura); fale pelo pet"
+        "followingPet": "Sessão em execução no mascote da área de trabalho · acompanhando ao vivo",
+        "followingHint": "Esta página espelha a conversa do mascote em tempo real (somente leitura); fale pelo mascote"
       },
       "aside": {
         "tabTasks": "Tarefas em segundo plano",
@@ -86,7 +86,7 @@
           "muted": "Silenciado"
         },
         "interrupt": "Interromper",
-        "unmute": "Ativar som",
+        "unmute": "Reativar microfone",
         "muteTooltip": "Silenciar (o relógio continua contando)",
         "mute": "Silenciar",
         "muted": "Silenciado",
@@ -786,7 +786,7 @@
           "configure": "Configurar",
           "manage": "Gerenciar",
           "asr": {
-            "title": "Fala para texto (ASR)",
+            "title": "Reconhecimento de fala (ASR)",
             "why": "Transforma o que você diz em texto para registros e busca; SenseVoice local por padrão, funciona sem configuração"
           },
           "embedding": {
@@ -838,7 +838,7 @@
         "appearance": {
           "style": "Estilo da interface",
           "language": "Idioma",
-          "pet": "Pet de desktop"
+          "pet": "Mascote da área de trabalho"
         },
         "diagnostics": {
           "observeTitle": "Páginas de observação",
@@ -912,15 +912,15 @@
         "toolDescriptions": "Descrições de ferramentas realmente enviadas ({0})"
       },
       "pet": {
-        "intro": "O pet de desktop aparece apenas no aplicativo de desktop (CPM-o Desktop.app): um pequeno personagem transparente e sempre visível fica no canto inferior direito da tela — clique nele para iniciar uma conversa.",
+        "intro": "O mascote da área de trabalho aparece apenas no aplicativo de desktop (CPM-o Desktop.app): um pequeno personagem transparente e sempre visível fica no canto inferior direito da tela — clique nele para iniciar uma conversa.",
         "preview": "Prévia no navegador",
         "previewHint": "A página de prévia é opaca e o clique direito abre um menu na página — útil para uma primeira olhada nos personagens e em como eles se comportam.",
-        "stateHidden": "O pet de desktop está temporariamente oculto",
-        "show": "Mostrar pet de desktop",
-        "showFailed": "Não foi possível mostrar o pet de desktop: {0}",
+        "stateHidden": "O mascote da área de trabalho está temporariamente oculto",
+        "show": "Mostrar mascote da área de trabalho",
+        "showFailed": "Não foi possível mostrar o mascote da área de trabalho: {0}",
         "roleTitle": "Personagem",
-        "roleIntro": "Sua escolha é salva assim que você clica, e o pet muda para esse personagem. Os personagens disponíveis vêm da lista de pacotes de personagens; o orbe animado é desenhado em código. Você pode adicionar seus próprios pacotes de personagens — consulte a documentação do pet de desktop.",
-        "roleGroupLabel": "Personagem do pet de desktop",
+        "roleIntro": "Sua escolha é salva assim que você clica, e o mascote muda para esse personagem. Os personagens disponíveis vêm da lista de pacotes de personagens; o orbe animado é desenhado em código. Você pode adicionar seus próprios pacotes de personagens — consulte a documentação do mascote da área de trabalho.",
+        "roleGroupLabel": "Personagem do mascote da área de trabalho",
         "renderers": {
           "live2d": "Live2D",
           "orb": "Orbe animado"
@@ -931,7 +931,7 @@
         "saveFailed": "Não foi possível salvar o personagem: {0}",
         "rolesFailed": "Não foi possível carregar a lista de personagens: {0}",
         "rolesRetry": "Recarregar",
-        "unknownRole": "O personagem configurado \"{0}\" não está entre os personagens disponíveis, então o pet usa o personagem padrão",
+        "unknownRole": "O personagem configurado \"{0}\" não está entre os personagens disponíveis, então o mascote usa o personagem padrão",
         "options": {
           "pinMode": {
             "always_on_top": "Sempre no topo",
@@ -988,7 +988,6 @@
           "modelFile": "Arquivo do modelo",
           "autoDir": "\"Diretório de modelos\" vazio = este caminho é usado automaticamente",
           "customDir": "Diretório de modelos personalizado: coloque o arquivo do modelo ali mesmo; a interface não o baixa nem o exclui. Deixe \"Diretório de modelos\" vazio para usar o automático",
-          "progress": "{0}/{1} MB · {2} MB/s · {3}",
           "limited": "Velocidade limitada enquanto uma sessão está em execução",
           "verifying": "Baixado, verificando SHA256…",
           "failed": "Falha no download: {0}",
@@ -1011,10 +1010,10 @@
           },
           "effect": {
             "disabled": "O bloqueio de locutores está desativado (interruptor do plugin desligado); o modelo não é carregado",
-            "off": "O modo está como \"Desligado\"; o modelo não é carregado. Ele é baixado automaticamente quando você mudar para \"Observar\" ou \"Aplicar\"",
-            "active": "Em vigor: o modo é \"{0}\"; outros locutores não são armazenados, transcritos nem enviados ao modelo",
-            "pendingDownload": "O modo é \"{0}\"; o modelo está sendo baixado → entra em vigor quando terminar; até lá, nada é bloqueado",
-            "notReady": "O modo é \"{0}\", mas o modelo não está pronto → nada é bloqueado por enquanto"
+            "off": "O modo está como \"Desligado\"; o modelo não é carregado",
+            "active": "Em vigor: o modo é \"{0}\"",
+            "pendingDownload": "O modo é \"{0}\"; o modelo está sendo baixado → só entra em vigor quando terminar",
+            "notReady": "O modo é \"{0}\", mas o modelo não está pronto → ainda não está em vigor"
           }
         },
         "voiceprint": {
@@ -1086,7 +1085,7 @@
         "removeConfirm": "Excluir o idioma \"{0}\"? Novas sessões que o selecionaram na página inicial seguirão o idioma da interface.",
         "removeOk": "Excluir",
         "toolsTitle": "Roteamento de ferramentas",
-        "toolsIntro": "Instruções de roteamento de ferramentas do modelo de voz: a linha de cabeçalho, uma frase por ferramenta e a linha de ferramentas estendidas. Os interruptores de ferramentas ficam na página Recursos; edite a redação aqui.",
+        "toolsIntro": "Instruções de roteamento de ferramentas do modelo de voz: a linha de cabeçalho, uma frase por ferramenta e a linha de ferramentas estendidas. Os interruptores de ferramentas ficam na página Capacidades; edite a redação aqui.",
         "profilesTitle": "Prompts de perfis",
         "profilesIntro": "Prompt de tarefa acrescentado ao executar no modo de avaliação somente front-end ou somente duplex; raramente alterado no uso diário.",
         "brainFullTitle": "Prompts de segundo plano (compartilhados por todos os idiomas)",
@@ -1094,7 +1093,6 @@
         "brainTitle": "Prompt do modelo de tarefa",
         "brainIntro": "Prompt de sistema do modelo de tarefa em segundo plano, compartilhado por todos os idiomas; o idioma da resposta segue o idioma da sessão (o servidor acrescenta o idioma da resposta ao corpo da tarefa).",
         "brainShared": "Compartilhado por todos os idiomas",
-        "segmentCondition": "{0} {1}",
         "runtimeContextPlaceholder": "Contexto de execução da sessão (injetado em tempo de execução, não editável)",
         "toolRoutingPlaceholder": "Roteamento de ferramentas (veja \"Roteamento de ferramentas\" abaixo; apenas ferramentas habilitadas são incluídas)",
         "runtimeRotationPlaceholder": "Memória de rotação de sessão (injetada em tempo de execução, não editável)",
@@ -1179,10 +1177,10 @@
         "warmupStartFailed": "Não foi possível iniciar o aquecimento",
         "modeAcpDefault": "ACP (padrão)",
         "modeNative": "Integração nativa (alternativa)",
-        "modeSaved": "{0} agora usa integração nativa",
+        "modeSaved": "Modo de integração de {0} salvo",
         "defaultTag": "Padrão",
         "customTag": "Personalizado",
-        "saved": "{0} ativado",
+        "saved": "Configuração de {0} salva",
         "saveFailed": "Falha ao salvar",
         "loadFailed": "Não foi possível ler os perfis de subagente",
         "fileLocked": "Substituições de perfil vêm do arquivo de configuração e são somente leitura aqui",
@@ -1232,7 +1230,7 @@
         "transparencyMore": "Mais transparente",
         "transparencyReset": "Restaurar padrão",
         "transparencyAria": "Transparência",
-        "transparencyValue": "{0} (padrão)",
+        "transparencyValue": "{0}",
         "transparencyHintNative": "Tem efeito conforme você arrasta: quanto mais transparente, mais da área de trabalho aparece atrás da janela, e mais difícil fica ler o texto em um papel de parede cheio de detalhes.",
         "transparencyHintCss": "Não há área de trabalho atrás desta janela (em um navegador, ou quando o aplicativo de desktop não tem material nativo), então só o preenchimento de vidro dos cartões e painéis muda; quanto mais transparente, mais difícil fica ler o texto em um fundo cheio de detalhes.",
         "transparencyStandard": "Ajustável apenas com o Liquid Glass; a interface padrão é opaca.",
@@ -1242,7 +1240,6 @@
         "paletteGroupLabel": "Paletas de cores",
         "darkBadge": "Escuro",
         "gradientBadge": "Gradiente",
-        "paletteAria": "{0} ({1})",
         "palettes": {
           "ocean": {
             "name": "Azul Sal Marinho",
@@ -1285,7 +1282,7 @@
       "special": {
         "setup": {
           "label": "Início rápido",
-          "description": "Configure os poucos itens que mais importam e prontos: o modelo de voz e o modelo de tarefa são obrigatórios; conversão de fala em texto, embedding, palavra de ativação e subagentes são recomendados, e o recurso correspondente fica degradado sem eles. A lista de verificação é reavaliada a cada 30 segundos; clique em qualquer linha para ir ao campo. O guia de configuração pode ser executado novamente a qualquer momento."
+          "description": "Configure os poucos itens que mais importam e prontos: o modelo de voz e o modelo de tarefa são obrigatórios; reconhecimento de fala, embedding, palavra de ativação e subagentes são recomendados, e o recurso correspondente fica degradado sem eles. A lista de verificação é reavaliada a cada 30 segundos; clique em qualquer linha para ir ao campo. O guia de configuração pode ser executado novamente a qualquer momento."
         },
         "permission": {
           "label": "Níveis e política",
@@ -1363,7 +1360,7 @@
       "sections": {
         "models": {
           "label": "Modelos e endpoints",
-          "description": "O modelo de voz escuta e fala, o modelo de tarefas faz o trabalho; salve um de cada e clique em Usar para começar — adicione ou edite entradas na página de segundo nível; fala para texto, busca na memória e roteamento de tarefas ficam em Mais capacidades do modelo; aquecimento de sessão, limite de rodadas, tempos limite e os demais parâmetros ficam em Avançado, no cabeçalho de cada seção; as vozes têm seu próprio grupo Voz"
+          "description": "O modelo de voz escuta e fala, o modelo de tarefas faz o trabalho; salve um de cada e clique em Usar para começar — adicione ou edite entradas na página de segundo nível; reconhecimento de fala, busca na memória e roteamento de tarefas ficam em Mais capacidades do modelo; aquecimento de sessão, limite de rodadas, tempos limite e os demais parâmetros ficam em Avançado, no cabeçalho de cada seção; as vozes têm seu próprio grupo Voz"
         },
         "voice": {
           "label": "Voz",
@@ -1391,8 +1388,8 @@
           "description": "Estilo e paleta da interface, transparência do Liquid Glass, idioma de exibição"
         },
         "pet": {
-          "label": "Pet da área de trabalho",
-          "description": "Papel do pet, exibição e ações do mouse; mostrado apenas no aplicativo de desktop (CPM-o Desktop.app)"
+          "label": "Mascote da área de trabalho",
+          "description": "Papel do mascote, exibição e ações do mouse; mostrado apenas no aplicativo de desktop (CPM-o Desktop.app)"
         },
         "browser": {
           "label": "Assistente de leitura do navegador",
@@ -1423,7 +1420,7 @@
           "brain": "Modelo de tarefas (agente em segundo plano)",
           "executor": "Execução de comandos · subagentes",
           "embedding": "Embedding (recuperação de memória)",
-          "asr": "Fala para texto (ASR)",
+          "asr": "Reconhecimento de fala (ASR)",
           "speaker-lock": "Bloqueio de locutor",
           "perception-kws": "Palavra de ativação (KWS)",
           "perception-face": "Gatilho de detecção de rosto",
@@ -1435,7 +1432,7 @@
       "namespaces": {
         "o5Adapter": "Modelo de voz",
         "brain": "Modelo de tarefas",
-        "asr": "Fala para texto",
+        "asr": "Reconhecimento de fala",
         "search": "Embedding e busca",
         "interaction": "Acesso à sessão",
         "perception": "Palavra de ativação e detecção de rosto",
@@ -1492,8 +1489,8 @@
     "shell": {
       "sidebar": {
         "newSession": "Nova sessão",
-        "openCoding": "Porta de entrada de programação",
-        "openCodingHint": "Abre a porta de entrada de programação: tarefas de voz vão para agentes de programação locais",
+        "openCoding": "Área de programação",
+        "openCodingHint": "Abre a área de programação: tarefas de voz vão para agentes de programação locais",
         "searchSessionsAndArtifacts": "Buscar sessões e artefatos",
         "collapse": "Recolher barra lateral",
         "expand": "Expandir barra lateral",
@@ -1550,9 +1547,9 @@
           "created": "Grupo \"{0}\" criado",
           "renamed": "Grupo renomeado",
           "deleteTitle": "Excluir grupo \"{0}\"?",
-          "deleteContent": "{0} sessões deste grupo serão movidas para o grupo padrão. As sessões em si não são excluídas.",
+          "deleteContent": "Sessões que vão para o grupo padrão: {0}. As sessões em si não são excluídas.",
           "deleteOk": "Excluir grupo",
-          "deleted": "Grupo excluído; {0} sessões movidas para o grupo padrão",
+          "deleted": "Grupo excluído. Sessões movidas para o grupo padrão: {0}",
           "failed": "Falha na ação: {0}"
         },
         "archive": {
@@ -1589,8 +1586,8 @@
         "panelOpenAria": "Expandir painel da sessão",
         "panelClose": "Recolher painel",
         "panelCloseAria": "Recolher painel da sessão",
-        "minimize": "Dobrar em um ponto",
-        "minimizeAria": "Dobrar o dock da sessão",
+        "minimize": "Reduzir a um ponto",
+        "minimizeAria": "Reduzir o dock da sessão",
         "backToSession": "Sessão ›",
         "backToSessionAria": "Voltar para a sessão"
       },
@@ -1604,7 +1601,7 @@
       },
       "installerCleanup": {
         "updated": "Atualizado para {0}",
-        "leftover": "O instalador {0} ({1}) ainda está na sua pasta Downloads. Excluí-lo?",
+        "leftover": "Excluir o instalador que ainda está na sua pasta Downloads? {0} {1}",
         "remember": "Lembrar minha escolha e não perguntar de novo",
         "keep": "Manter",
         "delete": "Excluir",
@@ -1624,10 +1621,8 @@
           "misconfigured": "Modelo de voz mal configurado",
           "ready": "Modelo de voz configurado",
           "connecting": "Conectando ao modelo de voz…",
-          "queued": "Na fila (posição {0} de 2, {0})",
           "switching": "Limite de contexto atingido. Processando, entrada pausada…",
           "preparing": "Preparando modelo…",
-          "preparingCatchUp": "Preparando modelo… (faltam cerca de {0} s)",
           "connected": "Modelo de voz conectado",
           "connectedLagging": "Modelo de voz conectado (cerca de {0} s atrás do tempo real; as respostas vão atrasar)",
           "failed": "Não é possível alcançar o modelo de voz",
@@ -1642,7 +1637,7 @@
           "misconfigured": "Mal configurado",
           "failed": "Falha na conexão",
           "connecting": "Conectando",
-          "queued": "Na fila · #{0}",
+          "queued": "Na fila {0}",
           "switching": "Processando",
           "preparing": "Preparando"
         },
@@ -1718,7 +1713,6 @@
         "removed": "Modelo excluído",
         "downloadStarted": "Download iniciado; entra em vigor automaticamente quando terminar",
         "switched": "Mudado para reconhecimento de fala no dispositivo",
-        "progress": "{0}/{1} MB · {2} MB/s · {3}",
         "verifying": "Baixado, verificando SHA256…",
         "failed": "Falha no download: {0}",
         "retry": "Tentar novamente",
@@ -1731,7 +1725,7 @@
         },
         "lastDecode": "Última elocução: {0} s de áudio, texto em {1} ms",
         "threads": "{0} threads de decodificação",
-        "idleRelease": "Liberado após {0} min ocioso",
+        "idleRelease": "Liberado após {0} min ocioso (0 = nunca)",
         "dir": "Pasta do modelo: ",
         "source": "Os modelos são baixados diretamente de fontes públicas (hf-mirror, um espelho do Hugging Face, ou ModelScope) e verificados por SHA256; eles não são incluídos no instalador (licença dos modelos FunASR).",
         "streaming": {
@@ -1929,7 +1923,7 @@
         "groupMine": "Minhas vozes"
       },
       "session": {
-        "replaced": "Este serviço de modelo não usou a voz escolhida \"{0}\" e usou \"{1}\" em vez disso. O serviço pode não permitir vozes personalizadas: tente outro serviço de modelo ou volte para a voz padrão em Configurações › Voz.",
+        "replaced": "Este serviço de modelo não usou a voz escolhida \"{0}\" e usou outra no lugar. O serviço pode não permitir vozes personalizadas: tente outro serviço de modelo ou volte para a voz padrão em Configurações › Voz.",
         "unreported": "Este serviço de modelo não confirmou qual voz está usando, então sua voz escolhida \"{0}\" pode não estar em vigor.",
         "openSettings": "Configurações de voz"
       }
@@ -2025,7 +2019,7 @@
           "unreachable": "Verifique o endereço do endpoint, a rede e as configurações de certificado e inicie uma nova sessão.",
           "closed": "Você pode iniciar uma nova sessão imediatamente; se ela continuar caindo, verifique o endpoint do modelo de voz nas configurações.",
           "switchFailed": "Inicie uma nova sessão para continuar.",
-          "busy": "Encerre a sessão de voz que já está em execução (talvez no pet da área de trabalho ou em outra janela) e inicie uma nova.",
+          "busy": "Encerre a sessão de voz que já está em execução (talvez no mascote da área de trabalho ou em outra janela) e inicie uma nova.",
           "disabled": "Reative o acesso às sessões nas configurações e inicie uma nova sessão.",
           "unavailable": "Verifique o log de inicialização do servidor e certifique-se de que os serviços dos quais as sessões de voz dependem estão em execução.",
           "other": "Abra os detalhes para ver o motivo."
@@ -2363,7 +2357,7 @@
           "intro": "As tarefas entregues ao segundo plano são raciocinadas, executadas com ferramentas e concluídas por este modelo: informe um endpoint compatível com OpenAI, um nome de modelo e uma chave de API."
         },
         "asr": {
-          "title": "Fala para texto (ASR)",
+          "title": "Reconhecimento de fala (ASR)",
           "brief": "Recomendado · ativado por padrão, registros de sessão pesquisáveis",
           "intro": "A transcrição no dispositivo vem ativada por padrão: converte o que você diz em texto para que os registros de sessão fiquem pesquisáveis e revisáveis. Na primeira vez, um modelo de cerca de 228 MB (cerca de 78 MB em máquinas com ≤8 GB de memória) é baixado automaticamente em segundo plano; o áudio nunca sai deste computador. Desative aqui se não quiser."
         },
@@ -2375,7 +2369,7 @@
         "preferences": {
           "title": "Preferências",
           "brief": "Opcional · palavra de ativação e nível de permissão",
-          "intro": "A palavra de ativação funciona com \"Chamar o nome para conversar\" do mascote (ative em Configurações › Mascote na área de trabalho; desativado por padrão); o nível de permissão decide se o segundo plano pergunta antes de agir. Ambos podem ser alterados depois em Configurações."
+          "intro": "A palavra de ativação funciona com \"Chamar o nome para conversar\" do mascote (ative em Configurações › Mascote da área de trabalho; desativado por padrão); o nível de permissão decide se o segundo plano pergunta antes de agir. Ambos podem ser alterados depois em Configurações."
         },
         "appearance": {
           "title": "Aparência",
@@ -2392,7 +2386,7 @@
         "titleRestart": "Percorrer a configuração novamente",
         "lead": "Antes de começar, configure quatro coisas: ",
         "leadRestart": "A seguir, revise quatro coisas em ordem: ",
-        "body": "o modelo de voz, o modelo de tarefas, fala para texto e recuperação de memória. Leva cerca de 3 minutos e só os dois primeiros são obrigatórios; toda etapa pode ser pulada, e você pode executar isso de novo a qualquer momento em Configurações › Sobre e atualizações › Executar o guia de configuração novamente.",
+        "body": "o modelo de voz, o modelo de tarefas, reconhecimento de fala e recuperação de memória. Leva cerca de 3 minutos e só os dois primeiros são obrigatórios; toda etapa pode ser pulada, e você pode executar isso de novo a qualquer momento em Configurações › Sobre e atualizações › Executar o guia de configuração novamente.",
         "essentials": {
           "voice": {
             "title": "Modelo de voz",
@@ -2403,7 +2397,7 @@
             "note": "Raciocínio em segundo plano e chamadas de ferramentas (obrigatório)"
           },
           "asr": {
-            "title": "Fala para texto",
+            "title": "Reconhecimento de fala",
             "note": "Registros de sessão pesquisáveis (ativado por padrão, o áudio fica neste computador)"
           },
           "embedding": {
@@ -2429,7 +2423,7 @@
       },
       "preferences": {
         "kwsTitle": "Palavra de ativação",
-        "kwsHint": "Depois que \"Chamar o nome para conversar\" estiver ativado em Configurações › Mascote na área de trabalho (desativado por padrão), dizer uma palavra de ativação aqui inicia uma conversa; quando desativado, o worker de palavra de ativação não roda"
+        "kwsHint": "Depois que \"Chamar o nome para conversar\" estiver ativado em Configurações › Mascote da área de trabalho (desativado por padrão), dizer uma palavra de ativação aqui inicia uma conversa; quando desativado, o worker de palavra de ativação não roda"
       },
       "appearance": {
         "continueHint": "Você ainda pode continuar: siga para a próxima etapa e ajuste isso depois em Configurações › Aparência."
@@ -2535,7 +2529,7 @@
         "round": "Rodada {0}/{1}",
         "elapsed": "{0}s decorridos",
         "note": ": {0}",
-        "parallel": " em paralelo {0}/{1} ({2})",
+        "parallel": " em paralelo {0}/{1} {2}",
         "tool": " {0}"
       },
       "time": {
@@ -2564,8 +2558,8 @@
         "pause": "Pausar reprodução",
         "playUtterance": "Reproduzir esta fala (canal de áudio separado; o link ao vivo não é afetado)",
         "playVoice": "Reproduzir este segmento de voz (canal de áudio separado; o link ao vivo não é afetado)",
-        "utteranceAria": "Pausar fala: {0}",
-        "voiceAria": "Pausar meu segmento de voz"
+        "utteranceAria": "Reproduzir ou pausar fala: {0}",
+        "voiceAria": "Reproduzir ou pausar meu segmento de voz"
       },
       "showMore": "Mostrar mais {0} ({1} restantes)"
     },
@@ -2582,8 +2576,8 @@
         "seeMemory": "Ver o que ele lembra"
       },
       "backgroundRecap": {
-        "lead": "Depois da sua última sessão, {0} tarefas em segundo plano terminaram e {1} falharam",
-        "list": ": {0}; e mais {1}.",
+        "lead": "Tarefas em segundo plano ({0} com sucesso, {1} com falha)",
+        "list": ": {0} (outras: {1}).",
         "view": "Dar uma olhada",
         "dismiss": "Não me lembrar novamente"
       },
@@ -2649,8 +2643,8 @@
         "promptLanguage": "Idioma",
         "promptLanguageAuto": "Seguir o idioma da interface ({0})",
         "promptLanguageCustom": "{0} · {1}",
-        "promptLanguageHint": "Qual idioma os prompts de sistema desta sessão usam (edite os prompts de cada idioma em Configurações › Prompts de sistema)",
-        "muteOnConnect": "Começar sem som",
+        "promptLanguageHint": "Qual idioma os prompts de sistema desta sessão usam (edite os prompts de cada idioma em Configurações › Prompts do sistema)",
+        "muteOnConnect": "Começar com o microfone desligado",
         "shareFullText": "Compartilhar texto completo com tarefas em segundo plano"
       },
       "running": {
@@ -2700,14 +2694,13 @@
         "sourceUnreachable": "Não foi possível acessar a fonte de atualizações",
         "noRelease": "A fonte de atualizações ainda não tem uma versão (atual {0}).",
         "upToDate": "✓ Você está na versão mais recente",
-        "latestRelease": "(versão mais recente {0}, {1})",
+        "latestRelease": "(versão mais recente: {0})",
         "newVersion": "Nova versão",
         "current": "atual {0}",
         "publishedAt": "publicada em {0}",
         "lastChecked": "Última verificação em {0}",
         "sourceRunHint": "Você está executando a partir do código-fonte: faça git pull e recompile (pnpm -r build) para atualizar; o cliente para desktop avisa automaticamente quando uma nova versão estiver disponível.",
         "verifying": "Verificando o instalador (sha256)…",
-        "downloaded": "Baixado {0} / {1}",
         "installingRestart": "Instalando e reiniciando",
         "preparingInstall": "Preparando para instalar (montando o instalador, verificando a assinatura)…",
         "revealingInstaller": "Abrindo a pasta do instalador…",
@@ -2755,9 +2748,9 @@
     "rotation": {
       "toast": {
         "switched": "Memória transferida (parte {0})",
-        "failed": "Falha na troca; reconecte ({0})",
+        "failed": "Falha na troca; reconecte. {0}",
         "mediaSwitched": "Alterado para sessão de vídeo (parte {0}); a conversa anterior foi transferida como memória",
-        "mediaFailed": "Não foi possível alterar para a sessão de vídeo ({0})"
+        "mediaFailed": "Não foi possível alterar para a sessão de vídeo. {0}"
       },
       "dock": {
         "compressing": "Organizando a memória…",
@@ -2832,7 +2825,7 @@
         "memoryChars": "Memória: {0} caracteres",
         "deltaChars": "Últimas palavras: {0} caracteres",
         "model": "Modelo {0}",
-        "transcriptMissing": "Não havia falas do usuário disponíveis na troca (a conversão de fala em texto estava desativada); a memória se baseia apenas na fala do assistente e nos resultados em segundo plano",
+        "transcriptMissing": "Não havia falas do usuário disponíveis na troca (o reconhecimento de fala estava desativado); a memória se baseia apenas na fala do assistente e nos resultados em segundo plano",
         "error": "Motivo: {0}",
         "sections": {
           "memory": "Memória completa",
@@ -2893,7 +2886,7 @@
         "directHint": "Ferramentas do modelo de tarefas escolhidas para o modelo de voz chamar diretamente nas sessões do dia a dia (perfil full): sem modelo em segundo plano, sem cartão de autorização",
         "exec": "Execução e arquivos",
         "search": "Busca e web",
-        "browser": "Auxiliar de leitura do navegador",
+        "browser": "Assistente de leitura do navegador",
         "memory": "Memória e notas",
         "todo": "Tarefas e agendamentos",
         "content": "Conteúdo e canvas",
@@ -3464,7 +3457,7 @@
           "why": "Raciocina sobre as tarefas entregues em segundo plano, chama ferramentas e retorna os resultados"
         },
         "asr": {
-          "title": "Fala para texto (ASR)",
+          "title": "Reconhecimento de fala (ASR)",
           "why": "Transforma o que você diz em texto para que os registros da sessão possam ser pesquisados e revisados"
         },
         "embedding": {
@@ -3473,7 +3466,7 @@
         },
         "perceptionKws": {
           "title": "Palavra de ativação",
-          "why": "Alimenta o recurso “Chamar pelo nome para conversar” do pet: depois de ativá-lo em Configurações › Pet da área de trabalho (desativado por padrão), diga o nome para começar a conversar, sem precisar tocar em um botão"
+          "why": "Alimenta o recurso “Chamar pelo nome para conversar” do mascote: depois de ativá-lo em Configurações › Mascote da área de trabalho (desativado por padrão), diga o nome para começar a conversar, sem precisar tocar em um botão"
         },
         "executor": {
           "title": "Subagentes (agentes CLI)",
@@ -3615,7 +3608,7 @@
       },
       "toast": {
         "chosenMissing": "O microfone selecionado “{0}” não está conectado; usando o padrão do sistema em vez disso",
-        "lostFallback": "Microfone “{0}” desconectado; alternado para o padrão do sistema ({1}). A sessão continua.",
+        "lostFallback": "Microfone “{0}” desconectado. A sessão continua com o microfone padrão do sistema {1}",
         "restored": "Alternado de volta para o microfone “{0}”",
         "switched": "Microfone alternado para “{0}”",
         "switchFailed": "Não foi possível alternar para “{0}”: {1}. Ainda usando o microfone anterior.",
@@ -3657,7 +3650,7 @@
         "editKeywords": "Alterar",
         "quote": "“{0}”",
         "list": "{0}",
-        "either": "{0} ou {0}",
+        "either": "{0}",
         "modelBundled": "O modelo de palavra de ativação vem com o aplicativo; não há nada para baixar.",
         "missingDev": "Os arquivos do modelo estão ausentes ({0}), por isso este recurso está desativado por enquanto. Desenvolvedores: executem o comando abaixo na raiz do projeto e reiniciem o servidor:",
         "missingDesktopKws": "O modelo de palavra de ativação que vem com o aplicativo não pôde ser colocado na pasta de dados ({0} ausente), por isso está desativado por enquanto. Reiniciar o CPM-o Desktop o restaura; se isso não ajudar, reinstale o aplicativo.",
@@ -3667,15 +3660,15 @@
         "wake": {
           "anyWakeWord": "uma palavra de ativação",
           "title": "Chamar pelo nome para conversar",
-          "listening": "O pet está ouvindo: diga {0} para iniciar uma conversa.",
+          "listening": "O mascote está ouvindo: diga {0} para iniciar uma conversa.",
           "off": "Desativado: dizer {0} não inicia uma conversa no momento.",
           "notListening": "Ativado, mas não está ouvindo no momento.",
-          "petHidden": "Ativado, mas o pet não está visível, então não está ouvindo.",
+          "petHidden": "Ativado, mas o mascote não está visível, então não está ouvindo.",
           "kwsNotRunning": "Ativado, mas a detecção de palavra de ativação não está em execução, então chamar pelo nome não faz nada.",
-          "unknown": "Ativado: enquanto o pet estiver visível e nenhuma conversa estiver em andamento, diga {0} para iniciar uma conversa.",
-          "offHint": "Quando ativado, ele escuta enquanto o pet estiver visível e nenhuma conversa estiver em andamento. Durante a escuta, o microfone permanece aberto (o indicador de microfone do sistema fica aceso); o áudio é usado somente neste computador para detectar a palavra de ativação e não é gravado.",
-          "conditions": "Ele só escuta enquanto o pet estiver visível, nenhuma conversa estiver em andamento e o microfone tiver permissão; dizer uma palavra de ativação durante uma conversa não inicia outra.",
-          "browserHint": "Não há janela de pet no navegador; a página de prévia /pet escuta enquanto estiver aberta.",
+          "unknown": "Ativado: enquanto o mascote estiver visível e nenhuma conversa estiver em andamento, diga {0} para iniciar uma conversa.",
+          "offHint": "Quando ativado, ele escuta enquanto o mascote estiver visível e nenhuma conversa estiver em andamento. Durante a escuta, o microfone permanece aberto (o indicador de microfone do sistema fica aceso); o áudio é usado somente neste computador para detectar a palavra de ativação e não é gravado.",
+          "conditions": "Ele só escuta enquanto o mascote estiver visível, nenhuma conversa estiver em andamento e o microfone tiver permissão; dizer uma palavra de ativação durante uma conversa não inicia outra.",
+          "browserHint": "Não há janela de mascote no navegador; a página de prévia /pet escuta enquanto estiver aberta.",
           "switchOn": "Ativado",
           "switchOff": "Desativado",
           "toggleFailed": "Não foi possível alternar: {0}"
@@ -3746,7 +3739,6 @@
         "remove": "Excluir",
         "removeConfirm": "Excluir \"{0}\"? Você precisará baixá-lo novamente para a recuperação semântica; até lá, a recuperação de memória recorre à busca por palavra-chave em texto completo.",
         "retry": "Tentar novamente",
-        "progress": "{0}/{1} MB · {2} MB/s · {3}",
         "verifying": "Baixado, verificando SHA256…",
         "failed": "Falha no download: {0}",
         "engine": {
@@ -3934,11 +3926,11 @@
       },
       "coding-agent.enabled": {
         "label": "Executar tarefas com agentes de programação",
-        "help": "Quando ligado, tarefas em segundo plano de sessões da frente de programação são executadas por um agente de programação (não pelo loop ReAct do modelo de tarefas); sessões na interface administrativa original sempre usam o modelo de tarefas. Desligue para enviar as delegações da frente de programação também ao modelo de tarefas."
+        "help": "Quando ligado, tarefas em segundo plano de sessões da área de programação são executadas por um agente de programação (não pelo loop ReAct do modelo de tarefas); sessões na interface administrativa original sempre usam o modelo de tarefas. Desligue para enviar as delegações da área de programação também ao modelo de tarefas."
       },
       "coding-agent.continueCallHistory": {
         "label": "Continuar a última chamada ao voltar",
-        "help": "Quando você seleciona uma sessão na frente de programação (mostrando sua última chamada) e começa a falar, a transcrição bruta completa dessa chamada pelo lado do MiniCPM-o 5.5 (o que você disse, o que o MiniCPM-o 5.5 disse e pensou, as ferramentas que o MiniCPM-o 5.5 chamou e seus resultados, perguntas e autorizações do segundo plano) é adicionada ao prompt da nova conexão para que o MiniCPM-o 5.5 continue de onde parou; se essa chamada já continuava uma anterior, isso também é incluído. É o texto bruto, não um resumo de memória. Requer \"MiniCPM-o 5.5 usa o prompt específico de programação\". Ativado por padrão; passa a valer na próxima sessão."
+        "help": "Quando você seleciona uma sessão na área de programação (mostrando sua última chamada) e começa a falar, a transcrição bruta completa dessa chamada pelo lado do MiniCPM-o 5.5 (o que você disse, o que o MiniCPM-o 5.5 disse e pensou, as ferramentas que o MiniCPM-o 5.5 chamou e seus resultados, perguntas e autorizações do segundo plano) é adicionada ao prompt da nova conexão para que o MiniCPM-o 5.5 continue de onde parou; se essa chamada já continuava uma anterior, isso também é incluído. É o texto bruto, não um resumo de memória. Requer \"MiniCPM-o 5.5 usa o prompt específico de programação\". Ativado por padrão; passa a valer na próxima sessão."
       },
       "coding-agent.continueCallHistoryMaxChars": {
         "label": "Limite de caracteres da chamada continuada",
@@ -3946,7 +3938,7 @@
       },
       "coding-agent.delegateOnlyTools": {
         "label": "MiniCPM-o 5.5 mantém apenas a ferramenta de delegação",
-        "help": "Quando ligado, a superfície de ferramentas do MiniCPM-o 5.5 nas sessões da frente de programação é só delegate_task (sem web_search / calculate / show_card ou outras ferramentas de primeiro plano); qualquer coisa para consultar ou fazer vai para o agente de programação. Ativado por padrão. Afeta apenas novas sessões de voz na frente de programação; a superfície de ferramentas da interface administrativa original não muda. Passa a valer na próxima sessão."
+        "help": "Quando ligado, a superfície de ferramentas do MiniCPM-o 5.5 nas sessões da área de programação é só delegate_task (sem web_search / calculate / show_card ou outras ferramentas de primeiro plano); qualquer coisa para consultar ou fazer vai para o agente de programação. Ativado por padrão. Afeta apenas novas sessões de voz na área de programação; a superfície de ferramentas da interface administrativa original não muda. Passa a valer na próxima sessão."
       },
       "coding-agent.foregroundPrompt": {
         "label": "Prompt específico de programação (chinês)",
@@ -3958,27 +3950,27 @@
       },
       "coding-agent.foregroundPromptEnabled": {
         "label": "MiniCPM-o 5.5 usa o prompt específico de programação",
-        "help": "Quando ligado, o prompt do MiniCPM-o 5.5 nas sessões da frente de programação é substituído por um específico de programação, mais um snapshot dos workspaces, da sessão selecionada e dos agentes disponíveis no início da chamada; a descrição de delegate_task também muda para a redação de programação, e ela é a única ferramenta. O prompt original de tarefas, regras de delegação, roteamento de ferramentas e regras de tom / cartão / progresso não são mais adicionados (o trecho do protocolo duplex permanece). Ativado por padrão; o MiniCPM-o 5.5 não foi treinado com este prompt, então desligue para voltar ao prompt original se os resultados forem ruins. Afeta apenas novas sessões de voz na frente de programação; passa a valer na próxima sessão."
+        "help": "Quando ligado, o prompt do MiniCPM-o 5.5 nas sessões da área de programação é substituído por um específico de programação, mais um snapshot dos workspaces, da sessão selecionada e dos agentes disponíveis no início da chamada; a descrição de delegate_task também muda para a redação de programação, e ela é a única ferramenta. O prompt original de tarefas, regras de delegação, roteamento de ferramentas e regras de tom / cartão / progresso não são mais adicionados (o trecho do protocolo duplex permanece). Ativado por padrão; o MiniCPM-o 5.5 não foi treinado com este prompt, então desligue para voltar ao prompt original se os resultados forem ruins. Afeta apenas novas sessões de voz na área de programação; passa a valer na próxima sessão."
       },
       "coding-agent.permissionTier": {
         "label": "Nível de permissão",
-        "help": "Se o agente de programação pede sua confirmação antes de agir (somente frente de programação; não altera permission.tier global; um workspace pode sobrescrever). auto (padrão): leituras e gravações do dia a dia, comandos comuns e buscas na web seguem adiante, e somente exclusão, push, reescrita de histórico, elevação de privilégio, saída do workspace ou alteração de configuração pedem confirmação com um cartão; standard = perguntar para comandos e rede; cautious = perguntar a cada passo; hands-off = permitir tudo."
+        "help": "Se o agente de programação pede sua confirmação antes de agir (somente área de programação; não altera permission.tier global; um workspace pode sobrescrever). auto (padrão): leituras e gravações do dia a dia, comandos comuns e buscas na web seguem adiante, e somente exclusão, push, reescrita de histórico, elevação de privilégio, saída do workspace ou alteração de configuração pedem confirmação com um cartão; standard = perguntar para comandos e rede; cautious = perguntar a cada passo; hands-off = permitir tudo."
       },
       "coding-agent.photoTool": {
         "label": "MiniCPM-o 5.5 pode tirar fotos para o agente",
-        "help": "Quando ligado, o MiniCPM-o 5.5 ganha uma ferramenta take_photo nas sessões da frente de programação: tira uma foto em alta resolução com a câmera que estiver aberta, e a foto vai para o agente de programação junto com a próxima delegação do MiniCPM-o 5.5 (anexada diretamente se o agente suportar imagens, ou como caminho de arquivo para ele abrir). Independente da chave take_photo do o5-adapter, e continua sendo oferecida quando \"MiniCPM-o 5.5 mantém apenas a ferramenta de delegação\" está ligado; ligue a câmera na frente de programação primeiro. Ativado por padrão; afeta apenas novas sessões de voz na frente de programação, a interface administrativa original não muda. Passa a valer na próxima sessão."
+        "help": "Quando ligado, o MiniCPM-o 5.5 ganha uma ferramenta take_photo nas sessões da área de programação: tira uma foto em alta resolução com a câmera que estiver aberta, e a foto vai para o agente de programação junto com a próxima delegação do MiniCPM-o 5.5 (anexada diretamente se o agente suportar imagens, ou como caminho de arquivo para ele abrir). Independente da chave take_photo do o5-adapter, e continua sendo oferecida quando \"MiniCPM-o 5.5 mantém apenas a ferramenta de delegação\" está ligado; ligue a câmera na área de programação primeiro. Ativado por padrão; afeta apenas novas sessões de voz na área de programação, a interface administrativa original não muda. Passa a valer na próxima sessão."
       },
       "coding-agent.sessionOpenerEnabled": {
         "label": "MiniCPM-o 5.5 cumprimenta primeiro ao conectar a chamada",
-        "help": "Se o MiniCPM-o 5.5 diz uma frase de abertura (\"Olá, como posso ajudar?\") depois que uma sessão de voz da frente de programação se conecta. Desligado por padrão. Somente frente de programação; a interface administrativa original ainda segue interaction.sessionOpenerEnabled. Quando ligado, interaction.sessionOpenerEnabled e o5-adapter.standaloneEnabled também devem estar ligados para ele falar. Passa a valer na próxima sessão."
+        "help": "Se o MiniCPM-o 5.5 diz uma frase de abertura (\"Olá, como posso ajudar?\") depois que uma sessão de voz da área de programação se conecta. Desligado por padrão. Somente área de programação; a interface administrativa original ainda segue interaction.sessionOpenerEnabled. Quando ligado, interaction.sessionOpenerEnabled e o5-adapter.standaloneEnabled também devem estar ligados para ele falar. Passa a valer na próxima sessão."
       },
       "coding-agent.delegateAgentParam": {
         "label": "Parâmetro de agente na ferramenta de delegação (experimental)",
-        "help": "Quando ligado, delegate_task nas sessões da frente de programação ganha um parâmetro opcional agent (valores = todos os perfis de agente); o modelo de voz o preenche quando você nomeia um agente, com prioridade sobre a correspondência de nome nas suas palavras e sobre o agente padrão. O MiniCPM-o 5.5 não foi treinado com esse parâmetro, então isso muda a superfície de ferramentas; ativado por padrão. Desligue para voltar à superfície de ferramentas treinada se o modelo o preencher errado. Afeta apenas novas sessões de voz na frente de programação; a interface administrativa original não muda."
+        "help": "Quando ligado, delegate_task nas sessões da área de programação ganha um parâmetro opcional agent (valores = todos os perfis de agente); o modelo de voz o preenche quando você nomeia um agente, com prioridade sobre a correspondência de nome nas suas palavras e sobre o agente padrão. O MiniCPM-o 5.5 não foi treinado com esse parâmetro, então isso muda a superfície de ferramentas; ativado por padrão. Desligue para voltar à superfície de ferramentas treinada se o modelo o preencher errado. Afeta apenas novas sessões de voz na área de programação; a interface administrativa original não muda."
       },
       "coding-agent.currentWorkspaceId": {
         "label": "Workspace atual",
-        "help": "Usado quando uma delegação de voz não nomeia um workspace (defina-o no menu de workspaces na barra lateral da frente de programação). Vazio = usar o único workspace registrado, senão executar em um diretório temporário (scratch)."
+        "help": "Usado quando uma delegação de voz não nomeia um workspace (defina-o no menu de workspaces na barra lateral da área de programação). Vazio = usar o único workspace registrado, senão executar em um diretório temporário (scratch)."
       },
       "coding-agent.sessionReuseMinutes": {
         "label": "Janela de retomada (minutos)",
@@ -4246,11 +4238,11 @@
       },
       "brain.timeoutMs": {
         "label": "Tempo limite por rodada (ms)",
-        "help": "Tempo limite de uma única chamada ao modelo (contado por requisição de chat). Padrão 600000 (10 minutos), deixando margem para turnos que geram por muito tempo (textos longos, telas grandes); o relógio de parede da tarefa inteira é controlado separadamente por totalTimeoutMs."
+        "help": "Tempo limite de uma única chamada ao modelo (contado por requisição de chat). Padrão 600000 (10 minutos), deixando margem para turnos que geram por muito tempo (textos longos, telas grandes); o tempo total da tarefa inteira é controlado separadamente por totalTimeoutMs."
       },
       "brain.totalTimeoutMs": {
         "label": "Tempo limite total da tarefa (ms)",
-        "help": "Tempo limite de relógio de parede da tarefa inteira (cobrindo todas as rodadas e chamadas de ferramentas): além dele, a tarefa encerra com elegância e é marcada como falha. Padrão 7200000 (2 horas). Complementa o timeoutMs por rodada: o valor por rodada controla uma chamada ao modelo, o total controla toda a tarefa em segundo plano."
+        "help": "Tempo limite total da tarefa inteira (cobrindo todas as rodadas e chamadas de ferramentas): além dele, a tarefa encerra com elegância e é marcada como falha. Padrão 7200000 (2 horas). Complementa o timeoutMs por rodada: o valor por rodada controla uma chamada ao modelo, o total controla toda a tarefa em segundo plano."
       },
       "brain.budgetSoftLandingRatio": {
         "label": "Proporção de aterrissagem suave do orçamento",
@@ -4401,15 +4393,15 @@
         "help": "Busca de locais no Amap e rotas de carro / a pé entre dois lugares (distância e tempo de viagem); o cartão de mapa resultante é exibido diretamente na tela. Usa a chave em \"Acesso da sessão › Chave de API do Amap Web Services\". Quando desligado, a ferramenta é removida por completo da lista de ferramentas do ReAct (invisível ao modelo, economizando tokens); entra em vigor na próxima solicitação de raciocínio em segundo plano. A ferramenta em primeiro plano de mesmo nome é controlada separadamente pelo interruptor map_search do modelo de voz."
       },
       "brain-tools.pageReadEnabled": {
-        "label": "page_section_read / page_tour_prepare (companheiro · leitura longa e roteiro de tour)",
-        "help": "Lista os parágrafos de um artigo longo na página web atual do usuário (cada um numerado) e prepara um roteiro de narração que o page_tour em primeiro plano usa quando nenhum número de bloco é fornecido. Ative o companheiro de leitura do navegador em Configurações › Companheiro de leitura do navegador e instale a extensão primeiro. Quando desligado, as ferramentas são removidas por completo da lista de ferramentas do ReAct (invisíveis ao modelo, economizando tokens); entra em vigor na próxima solicitação de raciocínio em segundo plano. Desligado por padrão."
+        "label": "page_section_read / page_tour_prepare (assistente de leitura · leitura longa e roteiro de tour)",
+        "help": "Lista os parágrafos de um artigo longo na página web atual do usuário (cada um numerado) e prepara um roteiro de narração que o page_tour em primeiro plano usa quando nenhum número de bloco é fornecido. Ative o assistente de leitura do navegador em Configurações › Assistente de leitura do navegador e instale a extensão primeiro. Quando desligado, as ferramentas são removidas por completo da lista de ferramentas do ReAct (invisíveis ao modelo, economizando tokens); entra em vigor na próxima solicitação de raciocínio em segundo plano. Desligado por padrão."
       },
       "brain-tools.pageTranslateEnabled": {
-        "label": "page_translate (companheiro · tradução de página)",
+        "label": "page_translate (assistente de leitura · tradução de página)",
         "help": "Traduz parágrafos da página web atual com o modelo de tarefa e insere a tradução abaixo de cada original; usado apenas quando o usuário pede uma tradução explicitamente. O texto da página é enviado ao endpoint do modelo de tarefa. Quando desligado, as ferramentas são removidas por completo da lista de ferramentas do ReAct (invisíveis ao modelo, economizando tokens); entra em vigor na próxima solicitação de raciocínio em segundo plano. Desligado por padrão."
       },
       "brain-tools.pageActEnabled": {
-        "label": "page_act / page_tabs (companheiro · agir na página)",
+        "label": "page_act / page_tabs (assistente de leitura · agir na página)",
         "help": "Clica, preenche campos ou rola até um ponto na página web atual do usuário, e lista / alterna / abre abas. Pede primeiro com um cartão de autorização, mesmo no nível padrão. Quando desligado, as ferramentas são removidas por completo da lista de ferramentas do ReAct (invisíveis ao modelo, economizando tokens); entra em vigor na próxima solicitação de raciocínio em segundo plano. Desligado por padrão."
       },
       "brain-tools.mcpToolsDeferred": {
@@ -4645,12 +4637,12 @@
         "help": "A linha de \"roteamento de ferramentas · take_photo\" usada por sessões em inglês (idioma do prompt com base=en, inclusive idiomas personalizados baseados no inglês que mantêm seus segmentos fixos), escrita em inglês, com a mesma posição de montagem e as mesmas condições da versão em chinês. As alterações entram em vigor na próxima sessão."
       },
       "interaction.toolHintReadingCompanion": {
-        "label": "Roteamento de ferramentas · acompanhante de leitura do navegador",
-        "help": "A linha de roteamento de ferramentas para as ferramentas de acompanhamento de leitura do navegador (page_read / page_highlight / page_tour) quando estão habilitadas. Vazio = sem linha (as ferramentas continuam sendo despachadas). As alterações entram em vigor na próxima sessão."
+        "label": "Roteamento de ferramentas · assistente de leitura do navegador",
+        "help": "A linha de roteamento de ferramentas para as ferramentas do assistente de leitura do navegador (page_read / page_highlight / page_tour) quando estão habilitadas. Vazio = sem linha (as ferramentas continuam sendo despachadas). As alterações entram em vigor na próxima sessão."
       },
       "interaction.toolHintReadingCompanionEn": {
-        "label": "Roteamento de ferramentas · acompanhante de leitura do navegador (inglês)",
-        "help": "A linha de \"roteamento de ferramentas · acompanhante de leitura do navegador\" usada por sessões em inglês (idioma do prompt com base=en, inclusive idiomas personalizados baseados no inglês que mantêm seus segmentos fixos), escrita em inglês, com a mesma posição de montagem e as mesmas condições da versão em chinês. As alterações entram em vigor na próxima sessão."
+        "label": "Roteamento de ferramentas · assistente de leitura do navegador (inglês)",
+        "help": "A linha de \"roteamento de ferramentas · assistente de leitura do navegador\" usada por sessões em inglês (idioma do prompt com base=en, inclusive idiomas personalizados baseados no inglês que mantêm seus segmentos fixos), escrita em inglês, com a mesma posição de montagem e as mesmas condições da versão em chinês. As alterações entram em vigor na próxima sessão."
       },
       "interaction.dynamicToolsHint": {
         "label": "Roteamento de ferramentas · ferramentas de extensão",
@@ -4702,7 +4694,7 @@
       },
       "interaction.targetNamingContractEnabled": {
         "label": "Regra de retenção de nomes",
-        "help": "Acrescenta uma frase ao delegar: se o usuário nomear qual agente de programação deve fazer o trabalho ou em qual projeto / espaço de trabalho trabalhar, mantenha esses nomes literalmente na mensagem de delegate_task. Essa frase não fazia parte do treinamento (uma superfície sensível a checkpoint, architecture.md §14.10), por isso está desativada por padrão; ative-a somente depois que um teste A/B no dispositivo confirmar que a delegação e a fala não são afetadas. A nomeação de agente e espaço de trabalho ainda funciona com ela desativada: a porta de entrada de programação também compara com as palavras do próprio usuário (transcrição de fala / texto digitado). As alterações entram em vigor na próxima sessão."
+        "help": "Acrescenta uma frase ao delegar: se o usuário nomear qual agente de programação deve fazer o trabalho ou em qual projeto / espaço de trabalho trabalhar, mantenha esses nomes literalmente na mensagem de delegate_task. Essa frase não fazia parte do treinamento (uma superfície sensível a checkpoint, architecture.md §14.10), por isso está desativada por padrão; ative-a somente depois que um teste A/B no dispositivo confirmar que a delegação e a fala não são afetadas. A nomeação de agente e espaço de trabalho ainda funciona com ela desativada: a área de programação também compara com as palavras do próprio usuário (transcrição de fala / texto digitado). As alterações entram em vigor na próxima sessão."
       },
       "interaction.targetNamingContract": {
         "label": "Texto da regra de retenção de nomes",
@@ -4742,7 +4734,7 @@
       },
       "interaction.backfillSpeakDirective": {
         "label": "Diretiva de fala de preenchimento retroativo",
-        "help": "Instrução de repasse envolvida em um resultado de delegação quando ele é preenchido retroativamente no MiniCPM-o 5.5 (`{result}` é o espaço reservado). Testes A/B em produção mostraram que resultados contendo uma resposta real são falados com ou sem a diretiva; contraperguntas puras / erros / \"preciso de mais informações\" permanecem em silêncio independentemente de como sejam envolvidos (diretiva / declaração / JSON / atribuição). Se o modelo fala depende de o conteúdo preenchido retroativamente \"ter uma resposta\"; a diretiva é um seguro, não uma cura. A correção real é o systemPrompt do modelo de tarefa (assumir padrões para chegar a uma conclusão / perguntar via ask_user). Vazio = preencher retroativamente como está ([ignore] ACK / texto de cancelamento / preenchimentos retroativos de ferramentas que não são de delegação nunca são envolvidos). As alterações entram em vigor imediatamente."
+        "help": "Instrução de repasse que envolve o resultado de uma delegação quando ele é preenchido retroativamente no MiniCPM-o 5.5 (`{result}` é o espaço reservado). Testes A/B em produção mostraram que resultados contendo uma resposta real são falados com ou sem a diretiva; contraperguntas puras / erros / \"preciso de mais informações\" permanecem em silêncio independentemente de como sejam envolvidos (diretiva / declaração / JSON / atribuição). Se o modelo fala depende de o conteúdo preenchido retroativamente \"ter uma resposta\"; a diretiva é um seguro, não uma cura. A correção real é o systemPrompt do modelo de tarefa (assumir padrões para chegar a uma conclusão / perguntar via ask_user). Vazio = preencher retroativamente como está ([ignore] ACK / texto de cancelamento / preenchimentos retroativos de ferramentas que não são de delegação nunca são envolvidos). As alterações entram em vigor imediatamente."
       },
       "interaction.speakNudgeTimeoutMs": {
         "label": "Tempo limite de fala após preenchimento retroativo (ms)",
@@ -4874,7 +4866,7 @@
       },
       "reading-companion.enabled": {
         "label": "Ativado",
-        "help": "Quando ativado, aguarda na porta de companheiro em 127.0.0.1 que a extensão do Chrome se conecte (autenticada por token; apenas extensões de navegador). Desativado = nenhuma porta é aberta e as ferramentas de companheiro respondem \"não ativado\". A chave \"Ativar companheiro de leitura do navegador\" em Configurações › Companheiro de leitura do navegador ativa isso junto com as ferramentas em primeiro plano; as ferramentas em segundo plano são chaves opcionais no mesmo lugar (também na página Capacidades)."
+        "help": "Quando ativado, aguarda na porta do assistente em 127.0.0.1 que a extensão do Chrome se conecte (autenticada por token; apenas extensões de navegador). Desativado = nenhuma porta é aberta e as ferramentas do assistente respondem \"não ativado\". A chave \"Ativar assistente de leitura do navegador\" em Configurações › Assistente de leitura do navegador ativa isso junto com as ferramentas em primeiro plano; as ferramentas em segundo plano são chaves opcionais no mesmo lugar (também na página Capacidades)."
       },
       "reading-companion.port": {
         "label": "Porta",
@@ -4925,7 +4917,7 @@
         "help": "Quando o uso estimado atinge essa fração, a condensação da memória começa em segundo plano e a troca acontece na próxima pausa natural (padrão 0,8). Aproximadamente a cada 20 minutos somente áudio, cerca de 4,5 minutos com vídeo."
       },
       "rotation.forceRatio": {
-        "label": "Proporção de força",
+        "label": "Limite de troca forçada",
         "help": "Se o uso atingir essa fração e nenhuma pausa tiver ocorrido, a troca é forçada com um aviso de bloqueio exibido durante o processo (padrão 0,92)."
       },
       "rotation.watchdogAudioSec": {
@@ -4954,11 +4946,11 @@
       },
       "rotation.forceWaitSec": {
         "label": "Espera mais longa por compressão na troca forçada (s)",
-        "help": "Na proporção de força, quanto mais esperar pela compressão antes de trocar imediatamente com o plano recent (padrão 20)."
+        "help": "No limite de troca forçada, quanto mais esperar pela compressão antes de trocar imediatamente com o plano recent (padrão 20)."
       },
       "rotation.waitDelegations": {
         "label": "Aguardar tarefas em segundo plano antes de trocar",
-        "help": "Ativado (padrão): se tarefas em segundo plano ainda estiverem em execução, espera que terminem antes de trocar, exceto na proporção de força. Em uma troca forçada as tarefas continuam em execução; os resultados vão para a página de tarefas e para a lista de tarefas da nova conexão."
+        "help": "Ativado (padrão): se tarefas em segundo plano ainda estiverem em execução, espera que terminem antes de trocar, exceto no limite de troca forçada. Em uma troca forçada as tarefas continuam em execução; os resultados vão para a página de tarefas e para a lista de tarefas da nova conexão."
       },
       "rotation.compressModel": {
         "label": "Modelo de compressão (vazio = reutilizar o modelo de tarefas)",
@@ -5277,8 +5269,8 @@
         "help": "Ferramenta de câmera: quando você diz \"tire uma foto minha\", ou combina \"tire quando eu fizer uma pose\", o modelo de voz a chama para capturar um quadro em resolução total do fluxo original da câmera (não o pequeno quadro comprimido enviado ao modelo) e o salva como foto, exibida em Saídas e em linha na conversa. A câmera precisa estar ligada; se estiver desligada, o modelo pede para você ligá-la. Desativado por padrão. Entra em vigor na próxima sessão."
       },
       "o5-adapter.readingCompanionEnabled": {
-        "label": "Ferramentas do acompanhante de leitura no navegador",
-        "help": "As três ferramentas em primeiro plano do acompanhante de leitura no navegador: page_read lê a estrutura da página web atual, page_highlight destaca um bloco e o explica, page_tour faz um tour passo a passo (enquadra cada parte conforme é explicada). Ative o acompanhante de leitura no navegador e instale a extensão do Chrome primeiro: o interruptor \"Ativar acompanhante de leitura no navegador\" em Configurações › Acompanhante de leitura no navegador também liga este interruptor. Desativado por padrão. Entra em vigor na próxima sessão."
+        "label": "Ferramentas do assistente de leitura do navegador",
+        "help": "As três ferramentas em primeiro plano do assistente de leitura do navegador: page_read lê a estrutura da página web atual, page_highlight destaca um bloco e o explica, page_tour faz um tour passo a passo (enquadra cada parte conforme é explicada). Ative o assistente de leitura do navegador e instale a extensão do Chrome primeiro: o interruptor \"Ativar assistente de leitura do navegador\" em Configurações › Assistente de leitura do navegador também liga este interruptor. Desativado por padrão. Entra em vigor na próxima sessão."
       },
       "otel.enabled": {
         "label": "Interruptor de exportação",
@@ -5768,7 +5760,7 @@
       },
       "cua": {
         "label": "Controle por comandos",
-        "description": "Modo \"Controle por comandos\" do pet de desktop: diga (ou digite) um comando de operação do computador; um modelo de instruções planeja ações (clicar / digitar / desenhar anotações etc.) e um processo auxiliar no dispositivo as executa; um cursor auxiliar, destaques, dicas e anotações aparecem na tela, sem saída de voz, e o pet exibe apenas a categoria da ação e o progresso. Dois modos de controle: asr = o modelo de instruções controla diretamente (VAD + reconhecimento de fala no dispositivo; o modelo de instruções planeja); o5 = controle pelo MiniCPM-o 5.5 (modo Freefall: o MiniCPM-o 5.5 escuta ao vivo, vê o vídeo da tela e chama ferramentas diretamente para controlar o computador). O modelo do modo de instruções é configurado separadamente (não é compartilhado com o modelo de tarefas em segundo plano); o aquecimento pode ser ativado ou desativado separadamente; os prompts vêm em versões em chinês e inglês (escolhidas automaticamente conforme o idioma da interface). Disponível apenas no cliente desktop do macOS; o app precisa das permissões \"Acessibilidade\" e \"Gravação de Tela\" em Ajustes do Sistema."
+        "description": "Modo \"Controle por comandos\" do mascote da área de trabalho: diga (ou digite) um comando de operação do computador; um modelo de instruções planeja ações (clicar / digitar / desenhar anotações etc.) e um processo auxiliar no dispositivo as executa; um cursor auxiliar, destaques, dicas e anotações aparecem na tela, sem saída de voz, e o mascote exibe apenas a categoria da ação e o progresso. Dois modos de controle: asr = o modelo de instruções controla diretamente (VAD + reconhecimento de fala no dispositivo; o modelo de instruções planeja); o5 = controle pelo MiniCPM-o 5.5 (modo Freefall: o MiniCPM-o 5.5 escuta ao vivo, vê o vídeo da tela e chama ferramentas diretamente para controlar o computador). O modelo do modo de instruções é configurado separadamente (não é compartilhado com o modelo de tarefas em segundo plano); o aquecimento pode ser ativado ou desativado separadamente; os prompts vêm em versões em chinês e inglês (escolhidas automaticamente conforme o idioma da interface). Disponível apenas no cliente desktop do macOS; o app precisa das permissões \"Acessibilidade\" e \"Gravação de Tela\" em Ajustes do Sistema."
       },
       "developer": {
         "label": "Desenvolvedor",
@@ -5819,12 +5811,12 @@
         "description": "Se o agente em segundo plano pergunta antes de agir: cauteloso = pergunta a cada etapa; padrão = pergunta apenas para ferramentas de alto risco; sem intervenção = nunca pergunta (auditável depois)."
       },
       "pet": {
-        "label": "Pet de desktop",
+        "label": "Mascote da área de trabalho",
         "description": "Um pequeno personagem animado na sua área de trabalho: clique nele para iniciar uma conversa por voz; o menu de clique direito alterna o personagem, o tamanho, a fixação e se o painel principal aparece; pressione e segure para arrastá-lo. Exibido apenas no app desktop; no navegador, você pode abrir /pet para visualizá-lo."
       },
       "reading-companion": {
-        "label": "Companheiro de leitura no navegador",
-        "description": "Conecta a extensão de companheiro de leitura no Chrome deste computador: enquanto o modelo de voz fala, ela destaca e acompanha suas próprias páginas da web; em segundo plano, pode ler artigos longos, traduzir e agir na página. Desativado por padrão."
+        "label": "Assistente de leitura do navegador",
+        "description": "Conecta a extensão do assistente de leitura no Chrome deste computador: enquanto o modelo de voz fala, ela destaca e acompanha suas próprias páginas da web; em segundo plano, pode ler artigos longos, traduzir e agir na página. Desativado por padrão."
       },
       "recording": {
         "label": "Gravação da conversa",
@@ -5871,8 +5863,8 @@
         "description": "Registro ordenado dos eventos de tráfego do modelo em primeiro plano (mídia é resumida; áudio/vídeo bruto nunca é armazenado)."
       },
       "coding-agent": {
-        "label": "Porta de entrada de programação",
-        "description": "Em sessões de voz iniciadas pela porta de entrada de programação (apps/coding-web), tudo delegado ao segundo plano é feito por um agente de programação local (Claude Code / Codex / DeepSeek Harness…) em um espaço de trabalho que você registrou; o MiniCPM-o 5.5 só conversa com você. Sessões na interface administrativa original não são afetadas e continuam usando o modelo de tarefas."
+        "label": "Área de programação",
+        "description": "Em sessões de voz iniciadas pela área de programação (apps/coding-web), tudo delegado ao segundo plano é feito por um agente de programação local (Claude Code / Codex / DeepSeek Harness…) em um espaço de trabalho que você registrou; o MiniCPM-o 5.5 só conversa com você. Sessões na interface administrativa original não são afetadas e continuam usando o modelo de tarefas."
       }
     }
   }
