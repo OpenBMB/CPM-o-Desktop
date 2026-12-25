@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Context } from 'cordis';
@@ -46,7 +47,7 @@ import type { AgentSpawn } from '../src/plugins/agent-runner/bridge/acp-spawn';
 import { CLAUDE_ACP_DEFAULT_NO_NOTE, claudeAcpPermissionHint } from '../src/plugins/agent-runner/bridge/agent-policy';
 import { planAcpLaunch } from '../src/plugins/agent-runner/bridge/acp-commands';
 import { runAcpAgent } from '../src/plugins/agent-runner/bridge/acp-driver';
-import { childProcessSpawn } from '../src/plugins/agent-runner/bridge/acp-spawn';
+import { childProcessSpawn, collectTail } from '../src/plugins/agent-runner/bridge/acp-spawn';
 import type { AcpRequestPermissionRequest } from '../src/plugins/agent-runner/bridge/acp-types';
 import type { AgentBridgeHandlers, AgentPermissionAsk } from '../src/plugins/agent-runner/types';
 
@@ -357,7 +358,13 @@ describe('适配器失败说明（人话）', () => {
     ['npm error code EINTEGRITY sha512-abc integrity checksum failed', '校验没通过', 'integrity'],
     ['npm warn EBADENGINE Unsupported engine { required: { node: ">=22" } }', 'Node.js 版本太旧', 'node'],
     ['未找到可执行文件：npx（请先安装该 CLI 或配置 binPath）', '找不到 npx', 'npx-missing'],
-    ['something completely different', '首次使用需要联网下载 Claude 适配器（约 130 MB）', 'unknown'],
+    ['agent 进程提前退出（退出码 9009）', '本机', 'local-launch'],
+    ['[stderr] "node" 不是内部或外部命令，也不是可运行的程序', '本机', 'local-launch'],
+    ["'node' is not recognized as an internal or external command", '本机', 'local-launch'],
+    ['未找到可执行文件：C:\\Program Files\\nodejs\\npx.cmd', '找不到 npx', 'npx-missing'],
+    ['something completely different', 'Claude 适配器没能启动', 'unknown'],
+    ['Failed to load C:\\network\\tools\\adapter.js', '原因尚不明确', 'unknown'],
+    ['npm error code ENOTCACHED\nnpm error request to https://registry.example.invalid failed: cache mode is only-if-cached', '原因尚不明确', 'unknown'],
   ];
   it.each(cases)('%s → %s', (raw, expected, reason) => {
     const failure = explainAdapterFailure('claude', raw);
@@ -365,6 +372,7 @@ describe('适配器失败说明（人话）', () => {
     expect(failure.message).toContain(expected);
     expect(failure.message).toContain('预热适配器');
     expect(failure.message).toContain('原生适配');
+    if (reason === 'local-launch' || reason === 'unknown') expect(failure.message).not.toMatch(/检查网络|联网下载/);
     expect(failure.detail.length).toBeLessThanOrEqual(600);
   });
 
@@ -376,11 +384,96 @@ describe('适配器失败说明（人话）', () => {
     expect(adapterLoginText('codex', undefined)).toContain('`codex login`');
   });
 
-  it('用的是本机缓存却没起来 → 说缓存可能损坏；Codex 的说明写 Codex 与它的下载体积；技术细节附在最后', () => {
+  it('区分缓存损坏、本地命令缺失和未知原因，保留技术细节', () => {
     expect(explainAdapterFailure('claude', 'Error: Cannot find module', { cached: true })).toMatchObject({ reason: 'cache-broken', message: expect.stringContaining('本机缓存的 Claude 适配器没能启动') });
-    expect(explainAdapterFailure('codex', 'weird').message).toContain('Codex 适配器（约 150 MB）');
+    expect(explainAdapterFailure('codex', 'spawn node ENOENT', { cached: true }).reason).toBe('local-launch');
+    expect(explainAdapterFailure('claude', undefined, { exitCode: 9009 }).reason).toBe('local-launch');
+    expect(explainAdapterFailure('codex', 'error token 9009')).toMatchObject({ reason: 'unknown', message: expect.stringContaining('Codex 适配器没能启动') });
     expect(adapterFailureText('claude', 'boom')).toMatch(/（技术细节：boom）$/);
     expect(adapterFailureText('claude', undefined)).not.toContain('技术细节');
+    const mixed = explainAdapterFailure('claude', 'agent 进程提前退出（退出码 9009）\n[stderr] "node" 不是内部或外部命令\nnpm error code 1');
+    expect(mixed.detail).toContain('退出码 9009');
+    expect(mixed.detail).toContain('不是内部或外部命令');
+  });
+});
+
+// 简体中文 cmd.exe 的“不是内部或外部命令”（CP936）。
+const cmdError = Buffer.from('b2bbcac7c4dab2bfbbf2cde2b2bfc3fcc1ee', 'hex');
+
+describe('适配器启动诊断', () => {
+  it('同一条 stderr 中的 UTF-8、CP936 分行识别，分片位置不影响中文、emoji 或无换行的末行', async () => {
+    const utf8 = '原样保留 � 和 🙂\r\n';
+    const bytes = Buffer.concat([Buffer.from(utf8), cmdError]);
+    for (let i = 1; i < bytes.length; i++) {
+      const stream = new PassThrough();
+      const tail = collectTail(stream, 'win32');
+      stream.write(bytes.subarray(0, i));
+      stream.end(bytes.subarray(i));
+      expect(await tail()).toBe(utf8 + '不是内部或外部命令');
+    }
+  });
+
+  it('超长行跨分片仍保留 UTF-8，下一行重新识别编码，尾部保持有界', async () => {
+    const stream = new PassThrough();
+    const tail = collectTail(stream, 'win32');
+    const bytes = Buffer.from('x'.repeat(10_000) + '🙂\n');
+    stream.write(bytes.subarray(0, -3));
+    stream.write(bytes.subarray(-3));
+    stream.end(cmdError);
+    const text = await tail();
+    expect(text.length).toBeLessThanOrEqual(8_000);
+    expect(text).toMatch(/🙂\n不是内部或外部命令$/);
+  });
+
+  it('非 Windows 不回退到 CP936', async () => {
+    const stream = new PassThrough();
+    const tail = collectTail(stream, 'linux');
+    stream.end(cmdError);
+    expect(await tail()).toBe(cmdError.toString('utf8'));
+  });
+
+  it('预热：本机启动命令不存在时保留现有缓存，不重下适配器', async () => {
+    const cache = tmp();
+    const { entry } = installFakeAdapter(cache, 'claude');
+    const spawn: AgentSpawn = () => {
+      throw new Error('spawn node ENOENT');
+    };
+    const result = await warmAdapter('claude', { cwd: tmp(), env: { npm_config_cache: cache }, spawn, pollMs: 5 });
+    expect(result).toMatchObject({ ok: false, reason: 'local-launch', downloaded: false, status: { cached: true } });
+    expect(fs.existsSync(entry)).toBe(true);
+  });
+
+  it('预热：进程先退出也能收到分片 stderr，不把本机启动失败归到网络', async () => {
+    const spawn: AgentSpawn = () => {
+      const stderr = new PassThrough();
+      const bytes = Buffer.from('子进程🙂');
+      stderr.write(bytes.subarray(0, 1));
+      setImmediate(() => stderr.end(bytes.subarray(1)));
+      return { stdin: new PassThrough(), stdout: new PassThrough(), stderr, exited: Promise.resolve(9009), kill: () => undefined };
+    };
+    const result = await warmAdapter('claude', { cwd: tmp(), env: { npm_config_cache: tmp() }, spawn, pollMs: 5 });
+    expect(result.detail).toContain('子进程🙂');
+    expect(result.reason).toBe('local-launch');
+    expect(result.message).not.toContain('检查网络');
+  });
+
+  it.runIf(process.platform === 'win32')('会话和预热：本机命令失败时保留中文和退出码，使用同一分类', async () => {
+    const bin = tmp();
+    const cache = tmp();
+    fs.writeFileSync(path.join(bin, 'stderr.bin'), cmdError);
+    fs.writeFileSync(path.join(bin, 'npx.cmd'), '@echo off\r\ntype "%~dp0stderr.bin" 1>&2\r\nexit /b 9009\r\n');
+    setEnv('PATH', bin + path.delimiter + process.env.PATH);
+    setEnv('npm_config_cache', cache);
+    expect(resolveAdapterLaunch('claude').cmd).toBe(path.join(bin, 'npx.cmd'));
+    const { ctx } = await center();
+    const result = await ctx.agentRunner.run('hello', 'claude', { taskId: 'acp-local-failure' });
+    expect(result.error).toContain('不是内部或外部命令');
+    expect(result.error).toContain('退出码 9009');
+    expect(result.error).not.toContain('检查网络');
+    const warm = await warmAdapter('claude', { cwd: tmp(), pollMs: 5 });
+    expect(warm.reason).toBe('local-launch');
+    expect(warm.detail).toContain('不是内部或外部命令');
+    expect(result.error).toContain(warm.message);
   });
 });
 

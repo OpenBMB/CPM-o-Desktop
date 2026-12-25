@@ -511,6 +511,7 @@ export const settings: Shape<typeof zh> = {
       integrity: 'The downloaded files failed the integrity check',
       node: 'Node.js is too old (22 or newer is required)',
       'npx-missing': 'npx not found (install Node.js 22 or newer)',
+      'local-launch': 'A required command was not found on this computer. Check the installation and executable path',
       'cache-broken': 'The cached adapter does not start (it may be damaged)',
       unknown: 'The adapter did not start',
     },

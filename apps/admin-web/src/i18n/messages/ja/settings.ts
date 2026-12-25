@@ -510,6 +510,7 @@ export const settings: Shape<typeof zh> = {
       integrity: 'ダウンロードしたファイルの整合性チェックに失敗しました',
       node: 'Node.js が古すぎます（22 以上が必要です）',
       'npx-missing': 'npx が見つかりません（Node.js 22 以上をインストールしてください）',
+      'local-launch': '起動に必要なコマンドが見つかりません。インストール状況と実行ファイルのパスを確認してください',
       'cache-broken': 'キャッシュ済みのアダプターが起動しません（破損している可能性があります）',
       unknown: 'アダプターを起動できませんでした',
     },

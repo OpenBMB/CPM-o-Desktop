@@ -510,6 +510,7 @@ export const settings: Shape<typeof zh> = {
       integrity: '내려받은 파일이 무결성 검사를 통과하지 못했습니다',
       node: 'Node.js 버전이 너무 낮습니다(22 이상 필요)',
       'npx-missing': 'npx를 찾을 수 없습니다(Node.js 22 이상을 설치하세요)',
+      'local-launch': '시작에 필요한 명령을 찾을 수 없습니다. 설치 상태와 실행 파일 경로를 확인하세요',
       'cache-broken': '캐시된 어댑터가 시작되지 않습니다(손상되었을 수 있음)',
       unknown: '어댑터를 시작하지 못했습니다',
     },

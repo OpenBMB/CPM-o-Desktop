@@ -631,6 +631,7 @@ export const settings = {
       integrity: '下载的文件校验没通过',
       node: 'Node.js 版本太旧（需要 22 或更新）',
       'npx-missing': '找不到 npx（请安装 Node.js 22 或更新版本）',
+      'local-launch': '本机找不到启动所需的命令，请检查程序路径和安装情况',
       'cache-broken': '本机缓存的适配器起不来（可能损坏）',
       unknown: '适配器没能启动',
     },

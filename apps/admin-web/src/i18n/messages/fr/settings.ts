@@ -511,6 +511,7 @@ export const settings: Shape<typeof zh> = {
       integrity: 'Les fichiers téléchargés n’ont pas passé le contrôle d’intégrité',
       node: 'Node.js est trop ancien (version 22 ou plus récente requise)',
       'npx-missing': 'npx introuvable (installez Node.js 22 ou plus récent)',
+      'local-launch': 'Une commande nécessaire au démarrage est introuvable. Vérifiez l’installation et le chemin de l’exécutable',
       'cache-broken': 'L’adaptateur en cache ne démarre pas (il est peut-être endommagé)',
       unknown: 'L’adaptateur n’a pas démarré',
     },

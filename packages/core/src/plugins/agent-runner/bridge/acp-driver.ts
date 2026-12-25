@@ -290,9 +290,9 @@ export async function runAcpAgent(opts: AcpRunOptions): Promise<AcpRunResult> {
     if (err instanceof RunCancelled) {
       outcome = { text: client.partialText(sessionId), isError: true, stopReason: 'cancelled', error: '运行已取消', resumed };
     } else {
-      await withinMs(exited, 300); // 让启动失败（ENOENT 等）先落到 spawnError
+      const [, stderr] = await Promise.all([withinMs(exited, 300), stderrTail()]);
       const detail = describeFailure(err, spawnError, opts.launch.cmd, exitCode);
-      const tail = stderrTail().trim().slice(-STDERR_IN_ERROR_CHARS);
+      const tail = stderr.trim().slice(-STDERR_IN_ERROR_CHARS);
       outcome = { text: client.partialText(sessionId), isError: true, error: tail !== '' ? `${detail}\n[stderr] ${tail}` : detail, resumed };
     }
     if (sessionId !== undefined) outcome.sessionId = sessionId;

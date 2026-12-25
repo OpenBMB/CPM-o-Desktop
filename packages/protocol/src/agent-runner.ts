@@ -18,7 +18,7 @@ export type AgentAdapterWarmupPhase = 'checking' | 'downloading' | 'verifying';
 /**
  * 适配器下载 / 启动失败的原因分类（界面按它出文案）：network=连不上 npm 源；timeout=下载超时；not-found=当前源上没有该版本；
  * permission=缓存目录没写权限；disk=磁盘空间不够；integrity=下载文件校验失败；node=Node.js 版本太旧；npx-missing=找不到 npx；
- * cache-broken=本机缓存的适配器起不来；unknown=其它。
+ * local-launch=本机找不到启动所需的命令；cache-broken=本机缓存的适配器起不来；unknown=其它。
  */
 export type AgentAdapterFailureReason =
   | 'network'
@@ -29,6 +29,7 @@ export type AgentAdapterFailureReason =
   | 'integrity'
   | 'node'
   | 'npx-missing'
+  | 'local-launch'
   | 'cache-broken'
   | 'unknown';
 

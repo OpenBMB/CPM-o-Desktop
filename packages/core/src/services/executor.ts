@@ -180,6 +180,8 @@ export interface ExecutorServiceConfig {
 }
 
 export interface ExecRunOptions {
+  /** 子进程诊断流可指定自己的增量解码器。stdout 始终使用 UTF-8。 */
+  stderrDecoder?: { write(chunk: Buffer): string; end(): string };
   /** 进程内直连事件流（除上总线外原样回调；agent-runner 解析 stream-json 用）。 */
   onEvent?: (event: ExecEvent) => void;
   /**
@@ -556,7 +558,7 @@ export class ExecutorService extends Service {
     };
     const seq = { stdout: 0, stderr: 0 };
     const captured = { stdout: '', stderr: '' };
-    const decoders = { stdout: new StringDecoder('utf8'), stderr: new StringDecoder('utf8') };
+    const decoders = { stdout: new StringDecoder('utf8'), stderr: options.stderrDecoder ?? new StringDecoder('utf8') };
     const deliver = (stream: 'stdout' | 'stderr') => (line: string, meta?: ExecLineMeta): void => {
       try {
         options.onLine?.(stream, line, meta);
