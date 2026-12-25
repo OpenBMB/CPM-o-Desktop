@@ -3,7 +3,7 @@
  * 命令不存在时换下一个（Linux：zenity → kdialog）、都没有 = unsupported。真对话框不弹（注入 runner）。
  */
 import { describe, expect, it } from 'vitest';
-import { FolderPicker, interpretPick, pickCommands, type PickRunner } from '../src/folder-picker';
+import { FolderPicker, interpretPick, pickCommands, runPickCommand, type PickRunner } from '../src/folder-picker';
 
 describe('pickCommands', () => {
   it('macOS：osascript 先 activate 再 choose folder；提示与起点里的引号转义', () => {
@@ -16,6 +16,27 @@ describe('pickCommands', () => {
     const [win] = pickCommands('win32', "it's");
     expect(win!.command).toBe('powershell.exe');
     expect(win!.args.at(-1)).toContain("$d.Description = 'it''s'");
+  });
+  it.each([
+    ['folder', 'SelectedPath'],
+    ['file', 'FileName'],
+  ] as const)('Windows %s：选中路径按 UTF-8 写入管道，不依赖控制台代码页', (kind, property) => {
+    const [cmd] = pickCommands('win32', '选择', undefined, kind);
+    const script = cmd!.args.at(-1)!;
+    expect(script).toContain(`[Text.Encoding]::UTF8.GetBytes($d.${property})`);
+    expect(script).toContain('[Console]::OpenStandardOutput().Write(');
+  });
+});
+
+describe('runPickCommand', () => {
+  it('中文路径的一个 UTF-8 字符分两次写入时仍能完整读回', async () => {
+    const script = `
+      const bytes = Buffer.from('测试');
+      process.stdout.write(bytes.subarray(0, 1));
+      setTimeout(() => process.stdout.write(bytes.subarray(1)), 50);
+    `;
+    const result = await runPickCommand({ command: process.execPath, args: ['-e', script] }, 3000);
+    expect(result).toEqual({ code: 0, stdout: '测试', stderr: '' });
   });
 });
 

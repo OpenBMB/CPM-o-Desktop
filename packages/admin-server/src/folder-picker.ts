@@ -43,6 +43,15 @@ export type PickKind = 'folder' | 'file';
 
 const appleString = (text: string): string => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
+// Windows PowerShell 的 Console.Out 可能使用本地代码页（如 936）。直接写 UTF-8 字节，避免改动共享控制台的编码。
+const windowsSelection = (property: 'FileName' | 'SelectedPath'): string =>
+  [
+    'if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {',
+    `$bytes = [Text.Encoding]::UTF8.GetBytes($d.${property});`,
+    '[Console]::OpenStandardOutput().Write($bytes, 0, $bytes.Length)',
+    '}',
+  ].join(' ');
+
 /** 各平台要试的命令（按顺序，前一个不存在才试下一个）。 */
 export function pickCommands(platform: NodeJS.Platform, prompt: string, startDir?: string, kind: PickKind = 'folder'): PickCommand[] {
   if (platform === 'darwin') {
@@ -57,7 +66,7 @@ export function pickCommands(platform: NodeJS.Platform, prompt: string, startDir
       `$d.Title = '${prompt.replace(/'/g, "''")}'`,
       "$d.Filter = 'Programs (*.exe;*.cmd;*.bat;*.ps1)|*.exe;*.cmd;*.bat;*.ps1|All files (*.*)|*.*'",
       ...(startDir !== undefined ? [`$d.InitialDirectory = '${startDir.replace(/'/g, "''")}'`] : []),
-      "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) }",
+      windowsSelection('FileName'),
     ].join('; ');
     return [{ command: 'powershell.exe', args: ['-NoProfile', '-STA', '-Command', script] }];
   }
@@ -68,7 +77,7 @@ export function pickCommands(platform: NodeJS.Platform, prompt: string, startDir
       `$d.Description = '${prompt.replace(/'/g, "''")}'`,
       '$d.ShowNewFolderButton = $true',
       ...(startDir !== undefined ? [`$d.SelectedPath = '${startDir.replace(/'/g, "''")}'`] : []),
-      "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.SelectedPath) }",
+      windowsSelection('SelectedPath'),
     ].join('; ');
     return [{ command: 'powershell.exe', args: ['-NoProfile', '-STA', '-Command', script] }];
   }
@@ -98,8 +107,8 @@ export const runPickCommand: PickRunner = (cmd, timeoutMs) =>
       clearTimeout(timer);
       resolve(outcome);
     };
-    child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));
-    child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
     child.on('error', (error: NodeJS.ErrnoException) => done({ code: null, stdout, stderr: error.message, ...(error.code === 'ENOENT' ? { missing: true } : {}) }));
     child.on('close', (code) => done({ code, stdout, stderr }));
   });
