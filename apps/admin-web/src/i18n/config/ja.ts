@@ -369,6 +369,7 @@ export const ja: ConfigOverlay = {
     'o5-adapter.queueGate': { label: 'ゲートウェイキューゲート' },
     'o5-adapter.queueDoneTimeoutMs': { label: 'キューゲートのタイムアウト（ms）' },
     'o5-adapter.mediaMode': { label: 'メディアモード' },
+    'o5-adapter.maxSliceNums': { label: '画像の最大分割数' },
     'o5-adapter.generateAudio': { label: '音声を生成' },
     'o5-adapter.checkpointProfileId': { label: 'Checkpoint プロファイル ID' },
     'o5-adapter.unitPolicy': { label: 'FC unit ポリシー' },

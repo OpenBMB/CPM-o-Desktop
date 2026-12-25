@@ -5216,6 +5216,10 @@
         "label": "Modo de mídia",
         "help": "audio / video (as alterações entram em vigor na próxima sessão)."
       },
+      "o5-adapter.maxSliceNums": {
+        "label": "Máximo de recortes por quadro",
+        "help": "Vale para a próxima sessão de vídeo. Por padrão, o servidor decide. Mais recortes podem preservar detalhes, mas aumentam o custo de codificação. A resolução do quadro limita o número de recortes."
+      },
       "o5-adapter.generateAudio": {
         "label": "Gerar áudio",
         "help": "Quando desativado, as respostas são apenas texto (ativado por padrão)."

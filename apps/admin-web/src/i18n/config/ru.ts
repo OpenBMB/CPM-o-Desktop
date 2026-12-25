@@ -369,6 +369,7 @@ export const ru: ConfigOverlay = {
     'o5-adapter.queueGate': { label: 'Шлюзовой барьер очереди' },
     'o5-adapter.queueDoneTimeoutMs': { label: 'Тайм-аут барьера очереди (мс)' },
     'o5-adapter.mediaMode': { label: 'Режим медиа' },
+    'o5-adapter.maxSliceNums': { label: 'Максимальное число фрагментов кадра' },
     'o5-adapter.generateAudio': { label: 'Генерировать аудио' },
     'o5-adapter.checkpointProfileId': { label: 'ID профиля checkpoint' },
     'o5-adapter.unitPolicy': { label: 'Политика unit FC' },

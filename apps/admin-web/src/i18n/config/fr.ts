@@ -369,6 +369,7 @@ export const fr: ConfigOverlay = {
     'o5-adapter.queueGate': { label: 'Barrière de file de la passerelle' },
     'o5-adapter.queueDoneTimeoutMs': { label: 'Délai de la barrière de file (ms)' },
     'o5-adapter.mediaMode': { label: 'Mode média' },
+    'o5-adapter.maxSliceNums': { label: 'Nombre maximal de tuiles par image' },
     'o5-adapter.generateAudio': { label: 'Générer l\'audio' },
     'o5-adapter.checkpointProfileId': { label: 'ID du profil de checkpoint' },
     'o5-adapter.unitPolicy': { label: 'Politique d\'unit FC' },

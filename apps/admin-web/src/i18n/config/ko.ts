@@ -369,6 +369,7 @@ export const ko: ConfigOverlay = {
     'o5-adapter.queueGate': { label: '게이트웨이 큐 게이트' },
     'o5-adapter.queueDoneTimeoutMs': { label: '큐 게이트 시간 제한 (ms)' },
     'o5-adapter.mediaMode': { label: '미디어 모드' },
+    'o5-adapter.maxSliceNums': { label: '이미지 최대 분할 수' },
     'o5-adapter.generateAudio': { label: '오디오 생성' },
     'o5-adapter.checkpointProfileId': { label: 'Checkpoint 프로필 ID' },
     'o5-adapter.unitPolicy': { label: 'FC unit 정책' },

@@ -383,6 +383,7 @@ export const en: ConfigOverlay = {
     'o5-adapter.queueGate': { label: 'Gateway queue gate', help: 'Applies to semantic-v5: after connecting, wait for the gateway\'s session.queue_done before sending init (buffered in the outbox). Turn it off when connecting directly to a worker (no gateway queue frames), otherwise it waits until timeout. Changes take effect on the next connection.' },
     'o5-adapter.queueDoneTimeoutMs': { label: 'Queue gate timeout (ms)', help: 'How long queue progress may stall while waiting for session.queue_done. While queued, the gateway sends a session.queue_update about every 3 seconds; every update (and session.queued) restarts the timer, so a long queue keeps waiting as long as progress keeps arriving. If progress stalls this long and queue_done still has not arrived, it reports session.closed(queue_gate_timeout) and disconnects.' },
     'o5-adapter.mediaMode': { label: 'Media mode', help: 'audio / video (changes take effect on the next session).' },
+    'o5-adapter.maxSliceNums': { label: 'Maximum visual slices', help: 'Applies to the next video session. Default lets the server choose. More slices can preserve detail but increase encoding cost. Frame resolution limits the actual count.' },
     'o5-adapter.generateAudio': { label: 'Generate audio', help: 'When off, responses are text only (on by default).' },
     'o5-adapter.checkpointProfileId': {
       label: 'Checkpoint profile ID',
