@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { CodingDirEntry, CodingDirListing } from '@cpmo/protocol';
-import { checkWorkspacePath } from './workspace-git';
+import { checkWorkspacePath, realWorkspacePath } from './workspace-git';
 
 const MAX_ENTRIES = 500;
 /** 常见的代码 / 文档目录（相对主目录，存在才列）。 */
@@ -29,9 +29,9 @@ function isDir(file: string): boolean {
   }
 }
 
-function realDir(file: string): string | undefined {
+export function realDir(file: string): string | undefined {
   try {
-    const real = fs.realpathSync(file);
+    const real = realWorkspacePath(file);
     return isDir(real) ? real : undefined;
   } catch {
     return undefined;
@@ -72,6 +72,12 @@ export function listDirectory(raw: string | undefined, registeredPaths: Readonly
     const real = dirent.isSymbolicLink() ? realDir(full) : full;
     if (real === undefined) continue; // 指向文件 / 断掉的链接
     entries.push({ name: dirent.name, path: real, git: fs.existsSync(path.join(real, '.git')), registered: registeredPaths.has(real) });
+  }
+  if (process.platform === 'win32' && registeredPaths.size > 0) {
+    // 大小写只用来筛选可见条目对应的旧记录，避免每次浏览都访问无关的网络盘。最终按真实路径匹配。
+    const pending = new Set(entries.filter((entry) => !entry.registered).map((entry) => entry.path.toLowerCase()));
+    const resolved = new Set([...registeredPaths].filter((saved) => pending.has(saved.toLowerCase())).map(realDir));
+    for (const entry of entries) if (resolved.has(entry.path)) entry.registered = true;
   }
   const parent = path.dirname(current);
   return {

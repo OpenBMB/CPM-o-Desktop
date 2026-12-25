@@ -32,13 +32,18 @@ export interface WorkspacePathCheck {
   error?: string;
 }
 
+/** Windows 上 realpathSync 会保留输入的大小写。让文件系统给出实际路径，兼容启用了大小写区分的目录。 */
+export function realWorkspacePath(dir: string): string {
+  return process.platform === 'win32' ? fs.realpathSync.native(dir) : fs.realpathSync(dir);
+}
+
 /** 登记前检查：绝对路径、存在、是目录、不是系统根 / 用户主目录本身；取真实路径（跟到底的符号链接）。 */
 export function checkWorkspacePath(raw: string): WorkspacePathCheck {
   const expanded = raw.startsWith('~') ? path.join(os.homedir(), raw.slice(1)) : raw;
   if (!path.isAbsolute(expanded)) return { ok: false, error: `需要绝对路径（收到：${raw.slice(0, 120)}）` };
   let real: string;
   try {
-    real = fs.realpathSync(expanded);
+    real = realWorkspacePath(expanded);
   } catch {
     return { ok: false, error: `目录不存在：${expanded}` };
   }
@@ -50,7 +55,7 @@ export function checkWorkspacePath(raw: string): WorkspacePathCheck {
   }
   if (!stat.isDirectory()) return { ok: false, error: `不是目录：${real}` };
   if (path.parse(real).root === real) return { ok: false, error: '不能把系统根目录登记为工作区' };
-  if (real === fs.realpathSync(os.homedir())) return { ok: false, error: '不能把整个用户主目录登记为工作区，请选具体的项目目录' };
+  if (real === realWorkspacePath(os.homedir())) return { ok: false, error: '不能把整个用户主目录登记为工作区，请选具体的项目目录' };
   const kind: CodingWorkspaceKind = fs.existsSync(path.join(real, '.git')) ? 'git' : 'folder';
   return { ok: true, path: real, kind };
 }

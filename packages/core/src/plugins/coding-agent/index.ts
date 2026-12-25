@@ -44,7 +44,7 @@ import { CodingStore, newAgentSessionId, type StoredAgentSession, type StoredSes
 import { matchProfile, matchWorkspace, pickSession, sessionTitle, wantsNewAgentSession, wantsNewSession } from './target-resolution';
 import { checkWorkspacePath, createWorktree, dirtyFiles, initGitRepo, mergeWorktreeBranch, removeWorktree, workspaceDiff } from './workspace-git';
 import { handoffNote, handoffTurnsForAgentSession } from './handoff';
-import { listDirectory, type DirListingResult } from './dir-browser';
+import { listDirectory, realDir, type DirListingResult } from './dir-browser';
 
 declare module 'cordis' {
   interface Context {
@@ -542,10 +542,17 @@ export class CodingAgentCenter extends ConfigurablePlugin<typeof codingAgentConf
     return workspaces.length === 1 ? workspaces[0] : undefined;
   }
 
+  private registeredWorkspace(dir: string): CodingWorkspace | undefined {
+    const exact = this.store.workspaceByPath(dir);
+    if (exact !== undefined || process.platform !== 'win32') return exact;
+    // 旧版可能存了不同的大小写。只对可能匹配的旧路径查文件系统，避免误合并大小写敏感目录里的两个工作区。
+    return this.store.listWorkspaces().find(({ path: saved }) => path.relative(saved, dir) === '' && realDir(saved) === dir);
+  }
+
   createWorkspace(input: CodingWorkspaceCreate): { ok: true; workspace: CodingWorkspace } | { ok: false; error: string } {
     const check = checkWorkspacePath(input.path);
     if (!check.ok || check.path === undefined || check.kind === undefined) return { ok: false, error: check.error ?? '目录不可用' };
-    const existing = this.store.workspaceByPath(check.path);
+    const existing = this.registeredWorkspace(check.path);
     if (existing !== undefined) return { ok: false, error: `这个目录已经登记过了（工作区「${existing.name}」）` };
     if (input.defaultProfile !== undefined && !this.enabledProfiles().some((profile) => profile.name === input.defaultProfile)) {
       return { ok: false, error: `agent 档位 ${input.defaultProfile} 不存在或没启用` };

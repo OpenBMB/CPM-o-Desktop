@@ -85,6 +85,40 @@ function sent(logFile: string): Array<{ method?: string; params?: Record<string,
   return fs.readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line) as { method?: string; params?: Record<string, unknown> });
 }
 
+describe('工作区登记去重', () => {
+  it('相同路径拒绝重复登记，同名的不同目录仍能分别登记', async () => {
+    const { ctx, root, repo } = await setup();
+    const other = path.join(root, 'other', path.basename(repo));
+    fs.mkdirSync(other, { recursive: true });
+    expect(ctx.codingAgent.createWorkspace({ path: repo }).ok).toBe(true);
+    expect(ctx.codingAgent.createWorkspace({ path: repo }).ok).toBe(false);
+    expect(ctx.codingAgent.createWorkspace({ path: other }).ok).toBe(true);
+    const upper = path.join(root, 'DEMO-REPO');
+    if (!fs.existsSync(upper)) {
+      fs.mkdirSync(upper); // 区分大小写的目录里，两者可以同时存在
+      expect(ctx.codingAgent.createWorkspace({ path: upper }).ok).toBe(true);
+    }
+  });
+
+  it.runIf(process.platform === 'win32')('Windows：不同大小写指向同一目录时只登记一次，兼容旧记录', async ({ skip }) => {
+    const { ctx, root, repo } = await setup();
+    const upper = path.join(root, 'DEMO-REPO');
+    if (!fs.existsSync(upper)) return skip();
+    const created = ctx.codingAgent.createWorkspace({ path: upper, name: '演示' });
+    if (!created.ok) throw new Error(created.error);
+    const duplicate = { ok: false, error: '这个目录已经登记过了（工作区「演示」）' };
+    expect(ctx.codingAgent.createWorkspace({ path: path.join(root, 'Demo-Repo') })).toEqual(duplicate);
+    expect(created.workspace.path).toBe(fs.realpathSync.native(repo));
+    // 旧版保留了用户输入的大小写。
+    ctx.sqlite.db.prepare('UPDATE coding_workspaces SET path = ? WHERE id = ?').run(upper, created.workspace.id);
+    expect(ctx.codingAgent.createWorkspace({ path: repo })).toEqual(duplicate);
+    expect(ctx.codingAgent.listWorkspaces()).toMatchObject([{ id: created.workspace.id, path: upper }]);
+    const listing = ctx.codingAgent.browse(root);
+    if (!listing.ok) throw new Error(listing.error);
+    expect(listing.entries.find((item) => item.name === 'demo-repo')?.registered).toBe(true);
+  });
+});
+
 describe('coding 前台：后台任务交给 coding agent', () => {
   it('委派落到点名的工作区，回填只有口播摘要，日志不进用户目录，ReAct 不跑', async () => {
     const { ctx, repo, logFile, llmCalls } = await setup();
