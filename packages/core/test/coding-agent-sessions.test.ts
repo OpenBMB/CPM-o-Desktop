@@ -343,6 +343,23 @@ describe('worktree 分支合回主目录', () => {
     expect((await git(repo, ['log', '-1', '--pretty=%s'])).stdout.trim()).toBe('CPM-o：合入 cpmo/x');
   });
 
+  it.each(['other', '--detach'])('worktree 切到 %s 后，合回不能暂存或提交到错误位置', async (checkout) => {
+    const { repo, wt } = await repoWithWorktree();
+    expect((await git(wt, checkout === '--detach' ? ['switch', '--detach'] : ['switch', '-c', checkout])).ok).toBe(true);
+    const file = path.join(wt, 'a.txt');
+    fs.writeFileSync(file, 'staged\n');
+    await git(wt, ['add', 'a.txt']);
+    fs.writeFileSync(file, 'unstaged\n');
+    const index = await git(wt, ['ls-files', '--stage']);
+    const head = await git(wt, ['rev-parse', 'HEAD']);
+
+    expect(await mergeWorktreeBranch(repo, wt, 'cpmo/x', 'session')).toMatchObject({ ok: false, error: expect.stringContaining('cpmo/x') });
+    expect(await git(wt, ['rev-parse', 'HEAD'])).toEqual(head);
+    expect(await git(wt, ['ls-files', '--stage'])).toEqual(index);
+    expect(fs.readFileSync(file, 'utf8')).toBe('unstaged\n');
+    expect((await git(wt, ['branch', '--show-current'])).stdout.trim()).toBe(checkout === '--detach' ? '' : checkout);
+  });
+
   it.each(['a.txt', ' 冲突 文件.txt'])('冲突：撤销合并、原样列出「%s」，主目录保持原样', async (file) => {
     const { repo, wt, id } = await repoWithWorktree(file);
     await git(repo, ['config', 'core.quotePath', 'true']);

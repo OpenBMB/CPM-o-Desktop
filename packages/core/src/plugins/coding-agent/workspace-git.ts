@@ -182,6 +182,13 @@ async function identityArgs(cwd: string): Promise<string[]> {
  */
 export async function mergeWorktreeBranch(repo: string, worktreeDir: string, branch: string, message: string): Promise<MergeWorktreeResult> {
   if (fs.existsSync(worktreeDir)) {
+    // 用户可能从终端切换了分支。先核对 HEAD，避免把改动暂存、提交到别处。
+    const current = await git(worktreeDir, ['branch', '--show-current']);
+    if (!current.ok) return { ok: false, error: `读不到 worktree 当前分支：${current.stderr.trim().slice(0, 200)}` };
+    const actual = current.stdout.trim();
+    if (actual !== branch) {
+      return { ok: false, error: `worktree 当前为 ${actual || '分离 HEAD'}，请先切回会话分支 ${branch} 再合并` };
+    }
     const dirty = await dirtyFiles(worktreeDir);
     if (dirty !== undefined && dirty.length > 0) {
       const add = await git(worktreeDir, ['add', '-A'], GIT_SNAPSHOT_TIMEOUT_MS);
