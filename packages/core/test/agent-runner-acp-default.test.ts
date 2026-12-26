@@ -186,7 +186,7 @@ describe('Claude 适配器（ACP）安全对等', () => {
   });
 
   it('真子进程：必须的 set_mode 失败 → 不发 prompt、按失败收尾并说明原因；代理不认 set_mode 同样拒跑', async () => {
-    for (const setMode of ['fail', undefined]) {
+    for (const setMode of ['fail', undefined, 'mismatch']) {
       const dir = tmp();
       const logFile = path.join(dir, 'log.jsonl');
       const result = await runAcpAgent({
@@ -279,11 +279,11 @@ describe('适配器缓存：位置 / 目录 / 完整性 / 启动方式', () => {
     const rc = path.join(home, 'other.npmrc');
     fs.writeFileSync(rc, 'cache=~/rc-cache\n');
     expect(npmCacheDir({ HOME: home, npm_config_userconfig: rc }, home)).toBe(path.join(home, 'rc-cache'));
-    // 2026-10-02 本机真实 npx 冷装两个适配器得到的目录名
-    expect(path.basename(npxInstallDir(ACP_ADAPTERS.claude.spec, '/c'))).toBe('747dc0f1f9d88cdb');
-    expect(path.basename(npxInstallDir(ACP_ADAPTERS.codex.spec, '/c'))).toBe('418c4d09cf1582a6');
-    expect(ACP_ADAPTERS.claude).toMatchObject({ pkg: '@agentclientprotocol/claude-agent-acp', version: '0.85.0', bin: 'claude-agent-acp' });
-    expect(ACP_ADAPTERS.codex).toMatchObject({ pkg: '@agentclientprotocol/codex-acp', version: '2.1.1', bin: 'codex-acp' });
+    // 用 npm 11 的 npx 实际安装这两个版本得到的目录名
+    expect(path.basename(npxInstallDir(ACP_ADAPTERS.claude.spec, '/c'))).toBe('892ea475d932d849');
+    expect(path.basename(npxInstallDir(ACP_ADAPTERS.codex.spec, '/c'))).toBe('94d9adfb787affa2');
+    expect(ACP_ADAPTERS.claude).toMatchObject({ pkg: '@agentclientprotocol/claude-agent-acp', version: '0.117.0', bin: 'claude-agent-acp' });
+    expect(ACP_ADAPTERS.codex).toMatchObject({ pkg: '@agentclientprotocol/codex-acp', version: '2.4.0', bin: 'codex-acp' });
   });
 
   it('完整性：没目录 = 未缓存；没有隐藏锁文件（下载中断）/ 版本不对 / 缺入口 = 未缓存并说明；齐全 = 已缓存', () => {
@@ -332,7 +332,7 @@ describe('适配器缓存：位置 / 目录 / 完整性 / 启动方式', () => {
     const cache = tmp();
     const env = { HOME: cache, npm_config_cache: cache, PATH: '' };
     const cold = resolveAdapterLaunch('claude', { env });
-    expect(cold).toMatchObject({ cached: false, args: ['-y', '@agentclientprotocol/claude-agent-acp@0.85.0'] });
+    expect(cold).toMatchObject({ cached: false, args: ['-y', '@agentclientprotocol/claude-agent-acp@0.117.0'] });
     expect(path.basename(cold.cmd)).toBe('npx');
     expect(cold.envAllowlist).toEqual(expect.arrayContaining(['npm_config_registry', 'NPM_CONFIG_REGISTRY', 'npm_config_cache', 'npm_config_userconfig']));
     const { entry } = installFakeAdapter(cache, 'claude', { engines: '>=22' });
@@ -351,7 +351,7 @@ describe('适配器失败说明（人话）', () => {
     ['npm error code ENOTFOUND\nnpm error network request to https://registry.npmjs.org/@agentclientprotocol%2fclaude-agent-acp failed, reason: getaddrinfo ENOTFOUND registry.npmjs.org', '连不上 npm 源', 'network'],
     ['npm error code ECONNREFUSED connect ECONNREFUSED 127.0.0.1:9', '连不上 npm 源', 'network'],
     ['agent 无响应：initialize 超时（180000ms）', '下载超时', 'timeout'],
-    ['npm error code ETARGET\nnpm error notarget No matching version found for @agentclientprotocol/claude-agent-acp@0.85.0.', '找不到 @agentclientprotocol/claude-agent-acp@0.85.0', 'not-found'],
+    ['npm error code ETARGET\nnpm error notarget No matching version found for @agentclientprotocol/claude-agent-acp@0.117.0.', '找不到 @agentclientprotocol/claude-agent-acp@0.117.0', 'not-found'],
     ['npm error code EACCES\nnpm error syscall mkdir\nnpm error path /Users/x/.npm/_npx', '没有权限写 npm 的缓存目录', 'permission'],
     ['npm error code ENOSPC no space left on device', '磁盘空间不够', 'disk'],
     ['npm error code EINTEGRITY sha512-abc integrity checksum failed', '校验没通过', 'integrity'],
@@ -405,7 +405,7 @@ describe('适配器预热', () => {
     expect(repaired.message).toContain('已下载并验证');
     expect(fs.existsSync(stray)).toBe(false);
     expect(phases).toEqual(expect.arrayContaining(['checking', 'verifying', 'downloading']));
-    expect(seen.some(([cmd, ...args]) => path.basename(cmd ?? '') === 'npx' && args.join(' ') === '-y @agentclientprotocol/claude-agent-acp@0.85.0')).toBe(true);
+    expect(seen.some(([cmd, ...args]) => path.basename(cmd ?? '') === 'npx' && args.join(' ') === '-y @agentclientprotocol/claude-agent-acp@0.117.0')).toBe(true);
   });
 
   it('下载失败：按原因给人话 + 技术细节，缓存仍是未缓存', async () => {
@@ -520,7 +520,7 @@ describe('网关：适配器状态与预热', () => {
     clearAgentBinaryCache();
     const gateway = createAgentRunnerGateway(ctx.agentRunner);
     const before = Object.fromEntries(gateway.list().map((item) => [item.name, item]));
-    expect(before.claude).toMatchObject({ mode: 'acp', viaNpx: true, nativeMode: 'interactive', adapter: { spec: '@agentclientprotocol/claude-agent-acp@0.85.0', version: '0.85.0', cached: false, downloadMb: 130 } });
+    expect(before.claude).toMatchObject({ mode: 'acp', viaNpx: true, nativeMode: 'interactive', adapter: { spec: '@agentclientprotocol/claude-agent-acp@0.117.0', version: '0.117.0', cached: false, downloadMb: 130 } });
     expect(before.claude?.installHint).toContain('预热适配器');
     expect(before.codex).toMatchObject({ mode: 'acp', nativeMode: 'headless', adapter: { cached: false, downloadMb: 150 } });
     expect(before.grok?.adapter).toBeUndefined();
@@ -538,8 +538,8 @@ describe('网关：适配器状态与预热', () => {
       return item?.adapter?.warmup?.state !== 'running' ? item : undefined;
     });
     expect(finished.adapter).toMatchObject({ cached: true, warmup: { state: 'ok', downloaded: false } });
-    expect(finished.adapter?.warmup?.message).toContain('Codex 适配器 2.1.1 已在本机缓存');
-    expect(finished).toMatchObject({ found: true, version: '@agentclientprotocol/codex-acp@2.1.1（已缓存）' });
+    expect(finished.adapter?.warmup?.message).toContain('Codex 适配器 2.4.0 已在本机缓存');
+    expect(finished).toMatchObject({ found: true, version: '@agentclientprotocol/codex-acp@2.4.0（已缓存）' });
     expect(gateway.warmup?.('nope')).toBeUndefined();
     // 非适配器档位预热：照常返回状态、不起任务
     expect(gateway.warmup?.('grok')?.adapter).toBeUndefined();

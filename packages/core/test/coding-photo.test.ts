@@ -20,6 +20,7 @@ import * as configCenterPlugin from '../src/plugins/config-center';
 import * as userPromptPlugin from '../src/plugins/user-prompt';
 import * as brainPlugin from '../src/plugins/brain';
 import * as agentRunnerPlugin from '../src/plugins/agent-runner';
+import { ACP_ADAPTERS } from '../src/plugins/agent-runner/adapters';
 import * as codingAgentPlugin from '../src/plugins/coding-agent';
 import * as photoAlbumPlugin from '../src/plugins/photo-album';
 import * as metricsPlugin from '../src/plugins/metrics';
@@ -110,6 +111,28 @@ function prompts(logFile: string): Block[][] {
 }
 
 describe('拍的照片随委派交给 coding agent', () => {
+  it('执行中拍完照片再追加说明，照片和说明一起交给续接轮，不提前单发文字', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-photo-append-'));
+    tmpRoots.push(dir);
+    const gate = path.join(dir, 'open');
+    const { ctx, logFile } = await setup({
+      FAKE_ACP_IMAGE: '1', FAKE_ACP_GATE_FILE: gate, FAKE_ACP_STEERING: 'injected',
+      FAKE_ACP_INFO_NAME: ACP_ADAPTERS.codex.pkg, FAKE_ACP_INFO_VERSION: ACP_ADAPTERS.codex.version,
+    });
+    const task = delegate(ctx, '慢慢做：修改页面', 'voice-1', 'call-1');
+    await waitFor(() => prompts(logFile)[0]);
+    ctx.photoAlbum.save({ jpeg: JPEG, width: 640, height: 480, sessionId: 'voice-1' });
+    expect(ctx.brain.sendPipe(task.id, 'call-2', '按钮参考这张图').sent).toBe(true);
+    fs.writeFileSync(gate, '');
+    await settle(ctx, task);
+    expect(fs.readFileSync(logFile, 'utf8')).not.toContain('_session/steering');
+    expect(prompts(logFile)).toHaveLength(2);
+    expect(prompts(logFile)[1]).toEqual([
+      { type: 'text', text: expect.stringContaining('按钮参考这张图') },
+      { type: 'image', mimeType: 'image/jpeg', data: JPEG.toString('base64') },
+    ]);
+  });
+
   it('支持图片的 agent：正文给路径 + 附原图；交过的不再附；别的通话的不附', async () => {
     const { ctx, logFile } = await setup({ FAKE_ACP_IMAGE: '1' });
     const photo = ctx.photoAlbum.save({ jpeg: JPEG, width: 4032, height: 3024, sessionId: 'voice-1' });

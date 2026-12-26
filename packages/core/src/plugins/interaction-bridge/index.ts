@@ -4196,8 +4196,9 @@ class CoreInteractionDuplex implements InteractionDuplex {
       .filter((pipe) => pipe.appended === true && pipe.message.trim() !== '')
       .map((pipe) => `『${nameOf(pipe.message)}』`);
     const remaining = this.sessionId !== undefined ? brain.activeTasks(this.sessionId).filter((item) => item.id !== task.id) : [];
-    const mergedNote =
-      merged.length === 0 ? '' : `（并入它的要求 ${merged.join('')} 也随它${outcome === '已完成' ? '一起处理了' : '一起结束，没做成'}）`;
+    const mergedNote = task.unappliedFollowUps
+      ? `（有 ${task.unappliedFollowUps} 条追加指令未及生效）`
+      : merged.length === 0 ? '' : `（并入它的要求 ${merged.join('')} 也随它${outcome === '已完成' ? '一起处理了' : '一起结束，没做成'}）`;
     const rest =
       remaining.length === 0
         ? '现在没有进行中的后台任务。'
@@ -5420,9 +5421,10 @@ class CoreInteractionDuplex implements InteractionDuplex {
         // interaction.contentBlockAutoShow 直接下发 content.block 帧并在结论尾部注明「已展示」；关着时回到旧口径——
         // 只给元信息、引导前台要展示就再调 show_card。尾注只贴结论尾部（uncached tail 纪律，architecture §14.12）。
         const blockHint = this.settleContentBlocks(task.id, toolCallId);
-        // 有并入的追加要求时尾部多一行「后台现状」：这些要求随本任务一起处理完了、本会话还剩哪些任务（只有一条管道的普通结论不加，口播保持原样）
+        // 路由管道拿到的可能只有部分结论，尾行也要说明有多少追加要求未生效。
         const live = ctx.brain.observe(task.id) ?? task;
-        const stateLine = ctx.brain.pipesOf(task.id).some((pipe) => pipe.appended === true) ? this.backgroundStateLine(live, '已完成') : '';
+        const hasFollowUps = live.unappliedFollowUps !== undefined || ctx.brain.pipesOf(task.id).some((pipe) => pipe.appended === true);
+        const stateLine = hasFollowUps ? this.backgroundStateLine(live, '已完成') : '';
         const tail = [blockHint, stateLine].filter((item) => item !== '').join('\n');
         const spoken = tail === '' ? spokenResult : `${spokenResult}\n${tail}`;
         const original = tail === '' ? result : `${result}\n${tail}`;

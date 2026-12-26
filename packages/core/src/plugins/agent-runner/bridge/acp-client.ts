@@ -9,6 +9,7 @@
  * - session/load 期间 agent 回放的历史不产出事件、不计入本轮文本。
  */
 import type { Readable, Writable } from 'node:stream';
+import { guardLeadingSlash } from '../argv-safety';
 import type { AgentBridgeHandlers, AgentEvent, AgentRunIdentity } from '../types';
 import { createTurnState, finalText, normalizeSessionUpdate, resetTurnText, type AcpTurnState } from './acp-events';
 import {
@@ -73,6 +74,7 @@ export class AcpClient {
   private readonly states = new Map<string, AcpTurnState>();
   private readonly replaying = new Set<string>();
   private readonly cancels = new Map<string, AbortController>();
+  private readonly modeChecks = new Map<string, string | undefined>();
 
   constructor(
     input: Readable,
@@ -148,7 +150,32 @@ export class AcpClient {
 
   /** session/set_mode：显式切到与权限策略一致的模式（如 OpenHands 的 always-ask）。 */
   async setMode(sessionId: string, modeId: string): Promise<void> {
-    await this.connection.request(ACP_METHODS.sessionSetMode, { sessionId, modeId }, { timeoutMs: this.requestTimeoutMs });
+    // Claude 可能用 current_mode_update 报告实际生效的模式，随后仍以 {} 成功答复 set_mode。
+    this.modeChecks.set(sessionId, undefined);
+    try {
+      await this.connection.request(ACP_METHODS.sessionSetMode, { sessionId, modeId }, { timeoutMs: this.requestTimeoutMs });
+      const reported = this.modeChecks.get(sessionId);
+      if (reported !== undefined && reported !== modeId) throw new Error('session/set_mode: current_mode_update mismatch');
+    } finally {
+      this.modeChecks.delete(sessionId);
+    }
+  }
+
+  /** 追加到已有轮次，不重置本轮输出，不允许适配器在空闲时自行开一个无人等待的新轮次。 */
+  async steer(sessionId: string, message: string, signal: AbortSignal): Promise<boolean> {
+    try {
+      const response = await this.connection.request<{ outcome: string; reason?: string }>(
+        ACP_METHODS.sessionSteering,
+        { sessionId, prompt: [{ type: 'text', text: guardLeadingSlash(message) }], _meta: { steering: { idleBehavior: 'promptRequired' } } },
+        { signal, timeoutMs: this.requestTimeoutMs },
+      );
+      if (response?.outcome === 'injected') return true;
+      if (response?.outcome === 'promptRequired' && response.reason === 'noRunningTurn') return false;
+    } catch (error) {
+      if (error instanceof JsonRpcError && error.code === JSONRPC_ERROR.methodNotFound) return false;
+      throw error;
+    }
+    throw new Error('_session/steering 未确认追加指令是否送达，未自动重发');
   }
 
   /**
@@ -230,6 +257,9 @@ export class AcpClient {
     const note = params as AcpSessionNotification;
     if (typeof note?.sessionId !== 'string' || typeof note.update?.sessionUpdate !== 'string') return;
     if (this.replaying.has(note.sessionId)) return;
+    if (note.update.sessionUpdate === 'current_mode_update' && typeof note.update.currentModeId === 'string' && this.modeChecks.has(note.sessionId)) {
+      this.modeChecks.set(note.sessionId, note.update.currentModeId);
+    }
     for (const event of normalizeSessionUpdate(note.update, this.stateFor(note.sessionId))) this.emit(event);
   }
 

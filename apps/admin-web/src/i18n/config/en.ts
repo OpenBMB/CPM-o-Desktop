@@ -72,7 +72,7 @@ export const en: ConfigOverlay = {
     'coding-agent.currentWorkspaceId': { label: 'Current workspace', help: 'Used when a voice delegation does not name a workspace (set it from the workspace menu in the coding front door sidebar). Empty = use the only registered workspace, otherwise run in a scratch directory.' },
     'coding-agent.sessionReuseMinutes': { label: 'Resume window (minutes)', help: 'Within this many minutes, the previous agent session in the same workspace is resumed automatically (saying "start a new one" always starts fresh). 0 = always start a new session.' },
     'coding-agent.summaryMaxChars': { label: 'Spoken summary length limit', help: 'Maximum characters of the one-line summary the agent ends each turn with, which is read aloud to you.' },
-    'coding-agent.maxFollowUpRounds': { label: 'Follow-up rounds', help: 'Requests you add while the agent is running are handed to it after the current turn ends; at most this many extra rounds.' },
+    'coding-agent.maxFollowUpRounds': { label: 'Follow-up rounds', help: 'Supported agents can receive text during a turn. This limit only applies to extra turns. Set it to 0 to disable extra turns.' },
     'coding-agent.worktreeRoot': { label: 'Worktree directory', help: 'Workspaces using worktree isolation create each session\'s worktree here. Empty = coding-worktrees under the data directory.' },
     'coding-agent.extraInstructions': { label: 'Extra instructions for agents', help: 'Appended to the end of each turn\'s run instructions (e.g. "run the unit tests after changes").' },
     // agent-runner

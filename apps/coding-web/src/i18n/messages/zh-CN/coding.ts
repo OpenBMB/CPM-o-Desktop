@@ -425,7 +425,7 @@ export const coding = {
       summary: '口播摘要字数上限',
       summaryHelp: 'agent 每轮结尾念给你听的那句总结最多多少字。',
       followUp: '追加补跑轮数',
-      followUpHelp: 'agent 正在跑时你补充的要求，在本轮结束后接着交给它；最多补几轮。',
+      followUpHelp: '支持实时追加的 agent 可在当前轮接收文字。这里限制额外执行的轮数，设为 0 关闭补跑。',
       worktreeRoot: 'worktree 目录',
       worktreeRootHelp: '用 worktree 隔离的工作区把每个会话的 worktree 建在这里；留空 = 数据目录下的 coding-worktrees。',
       worktreeRootPlaceholder: '留空用默认位置',

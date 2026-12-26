@@ -474,6 +474,8 @@ export interface DelegateTask {
   status: DelegateTaskStatus;
   rounds: number;
   result?: string;
+  /** 本次收尾仍未交付的追加指令，供前台回填时区分「已并入」与「未生效」。 */
+  unappliedFollowUps?: number;
   error?: string;
   /** 停止原因（cancelling/cancelled，及总超时/重启收口的 failed）；落库 brain_tasks.cancel_reason。 */
   cancelReason?: CancelReason;
@@ -514,6 +516,8 @@ export interface BrainTaskExecutorIo {
   readonly signal: AbortSignal;
   /** 取走本任务 mailbox 里的追加指令（前台追加 / 界面追加；取走即视为已消费）。 */
   takeMailbox(): string[];
+  /** 逐条尝试投递，只有明确接收才出队。返回的函数停止取新消息并等待在途回执。 */
+  watchMailbox(deliver: (message: string) => Promise<boolean>): () => Promise<void>;
   /** 结构化进度（任务页 / 前台查进度 / 主动进度口播用）。 */
   progress(phase: 'thinking' | 'tool' | 'awaiting_auth' | 'awaiting_user', note: string, tool?: string): void;
   /** 一条中间消息（kind=subagent：agent 说的话 / 工具调用摘要）。 */
@@ -1291,6 +1295,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
   }
   /** mailbox（追加指令 pending 队列）：send 只入队，下一轮 ReAct 模型请求前由 runReact 消费。 */
   private readonly mailboxes = new Map<string, string[]>();
+  private readonly mailboxListeners = new Map<string, () => void>();
   /** 迟到 ASR 原话 pending 队列：与追加指令分开，避免被前台管道/追加语义混淆。 */
   private readonly utteranceInjections = new Map<string, string[]>();
   /** 本任务里**成功**跑过的工具名（结论「说做了没做」守卫用；终态清）。 */
@@ -2373,6 +2378,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
     const queue = this.mailboxes.get(taskId) ?? [];
     queue.push(message);
     this.mailboxes.set(taskId, queue);
+    this.mailboxListeners.get(taskId)?.();
     return { sent: true };
   }
 
@@ -2622,7 +2628,43 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
     this.scratchpads.delete(sessionId);
   }
 
-  /** 取走 mailbox 全部 pending 追加指令（runReact turn 边界消费点专用）。 */
+  /** 外部执行器有能力在运行中接收追加时，按到达顺序投递；拒收后整段留给原有的轮间消费点。 */
+  private watchMailbox(task: DelegateTask, signal: AbortSignal, deliver: (message: string) => Promise<boolean>): () => Promise<void> {
+    let stopped = false;
+    let pending: Promise<void> | undefined;
+    const drain = async (): Promise<void> => {
+      while (!stopped && !signal.aborted) {
+        const queue = this.mailboxes.get(task.id);
+        if (!queue?.length) break;
+        const message = queue[0]!;
+        if (!(await deliver(message))) {
+          stopped = true;
+          break;
+        }
+        if (signal.aborted || this.mailboxes.get(task.id) !== queue) break;
+        queue.shift();
+        if (queue.length === 0) this.mailboxes.delete(task.id);
+        this.publishTaskMessage(task, 'user', 'control', `【追加指令】${message}`);
+      }
+      pending = undefined;
+    };
+    const notify = (): void => {
+      if (pending || stopped || signal.aborted || !this.mailboxes.get(task.id)?.length) return;
+      // 先让 sendPipe 完成管道登记，再通知执行器。
+      pending = Promise.resolve().then(drain);
+      // 失败留到收尾交给执行器，不能当作拒收重发。
+      void pending.catch(() => { stopped = true; });
+    };
+    this.mailboxListeners.set(task.id, notify);
+    notify(); // 建会话期间可能已经有人追加
+    return async () => {
+      stopped = true;
+      if (this.mailboxListeners.get(task.id) === notify) this.mailboxListeners.delete(task.id);
+      await pending;
+    };
+  }
+
+  /** 取走 mailbox 全部 pending 追加指令。 */
   private takeMailbox(taskId: string): string[] {
     const queue = this.mailboxes.get(taskId);
     if (queue === undefined || queue.length === 0) return [];
@@ -3301,6 +3343,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
     this.explorationBudgets.delete(taskId);
     this.subtaskToolScope.delete(taskId);
     this.mailboxes.delete(taskId);
+    this.mailboxListeners.delete(taskId);
     this.utteranceInjections.delete(taskId);
     this.taskContexts.delete(taskId);
     this.toolExecutor.releaseTask(taskId); // 按需工具的激活表随任务终态清掉
@@ -3479,6 +3522,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
     this.abortControllers.set(task.id, abortController);
     const io: BrainTaskExecutorIo = {
       signal: abortController.signal,
+      watchMailbox: (deliver) => this.watchMailbox(task, abortController.signal, deliver),
       takeMailbox: () => {
         const taken = this.takeMailbox(task.id);
         for (const message of taken) this.publishTaskMessage(task, 'user', 'control', `【追加指令】${message}`);
@@ -3604,6 +3648,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
     this.emitProgress(task, 'finalizing', { note: '正在整理最终结论' });
     // 预算已尽仍有残留：结果尾注 + control 标记，绝不静默丢失
     const leftovers = this.takeMailbox(task.id);
+    if (leftovers.length > 0) task.unappliedFollowUps = leftovers.length;
     const finalText = stripReplyMarkers(rawConclusion);
     const base =
       leftovers.length > 0 ? `${finalText}（有 ${leftovers.length} 条追加指令未及生效）` : finalText;

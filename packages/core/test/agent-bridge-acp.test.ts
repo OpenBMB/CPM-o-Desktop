@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runAcpAgent, type AcpRunOptions } from '../src/plugins/agent-runner/bridge/acp-driver';
+import { ACP_ADAPTERS } from '../src/plugins/agent-runner/adapters';
 import { childProcessSpawn } from '../src/plugins/agent-runner/bridge/acp-spawn';
 import { AgentMcpBridge } from '../src/plugins/agent-runner/bridge/mcp-bridge';
 import { acpMcpServers, endpointFromRegistration } from '../src/plugins/agent-runner/bridge/mcp-config';
@@ -93,6 +94,23 @@ function permissionOutcome(text: string): unknown {
 }
 
 describe('ACP 驱动：握手与事件', () => {
+  it('原轮已经完成、正在等追加回执时单独取消运行，不能报成功后再补跑', async () => {
+    const cancel = new AbortController();
+    const adapter = ACP_ADAPTERS.codex;
+    const result = await runAcpAgent(harness().options('basic', {
+      env: { FAKE_ACP_INFO_NAME: adapter.pkg, FAKE_ACP_INFO_VERSION: adapter.version, FAKE_ACP_STEERING: 'hang' },
+      signal: cancel.signal,
+      subscribeFollowUps: (deliver) => {
+        const pending = deliver('只读文件');
+        return async () => {
+          cancel.abort();
+          await pending;
+        };
+      },
+    }));
+    expect(result).toMatchObject({ isError: true, error: '运行已取消' });
+  });
+
   it('initialize 不声明 fs / terminal；事件归一化；汇总本轮文本与用量', async () => {
     const h = harness();
     const result = await runAcpAgent(h.options('basic', { mcpServers: [{ type: 'http', name: 'x', url: 'http://127.0.0.1:1/mcp', headers: [] }] }));
