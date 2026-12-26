@@ -127,7 +127,8 @@ export async function createWorktree(
 
 /** 有没有未提交的改动（含未跟踪文件）；不是 git 仓库回 undefined。 */
 export async function dirtyFiles(cwd: string): Promise<string[] | undefined> {
-  const result = await git(cwd, ['status', '--porcelain']);
+  // 用户可以在日常 status 中隐藏新文件，清理和合回 worktree 时仍须计入它们。
+  const result = await git(cwd, ['status', '--porcelain', '--untracked-files=normal']);
   if (!result.ok) return undefined;
   return result.stdout.split('\n').map((line) => line.trimEnd()).filter((line) => line !== '');
 }
@@ -137,7 +138,8 @@ export async function removeWorktree(repo: string, dir: string): Promise<{ remov
   const dirty = await dirtyFiles(dir);
   if (dirty === undefined) return { removed: false, reason: 'worktree 目录已不在或不是 git 目录' };
   if (dirty.length > 0) return { removed: false, reason: `worktree 里还有 ${dirty.length} 处未提交的改动，已保留目录` };
-  const result = await git(repo, ['worktree', 'remove', dir]);
+  // 两次检查之间可能有新文件写入，Git 删除前的复查也要包含未跟踪文件。
+  const result = await git(repo, ['-c', 'status.showUntrackedFiles=normal', 'worktree', 'remove', dir]);
   return result.ok ? { removed: true } : { removed: false, reason: result.stderr.trim().slice(0, 200) };
 }
 

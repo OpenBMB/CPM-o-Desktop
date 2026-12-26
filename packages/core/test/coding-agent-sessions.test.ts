@@ -20,7 +20,7 @@ import * as agentRunnerPlugin from '../src/plugins/agent-runner';
 import * as codingAgentPlugin from '../src/plugins/coding-agent';
 import { CodingStore } from '../src/plugins/coding-agent/store';
 import { wantsNewAgentSession } from '../src/plugins/coding-agent/target-resolution';
-import { git, mergeWorktreeBranch, workspaceDiff } from '../src/plugins/coding-agent/workspace-git';
+import { git, mergeWorktreeBranch, removeWorktree, workspaceDiff } from '../src/plugins/coding-agent/workspace-git';
 import { runInstructions } from '../src/plugins/coding-agent/spoken-summary';
 import type { DelegateTask, LlmClient } from '../src/plugins/brain';
 
@@ -332,6 +332,30 @@ describe('worktree 分支合回主目录', () => {
     await git(repo, ['worktree', 'add', '-b', 'cpmo/x', wt, 'HEAD']);
     return { repo, wt, id };
   }
+
+  it('即使 git status 隐藏未跟踪文件，也不能删除带新文件的 worktree', async () => {
+    const { repo, wt } = await repoWithWorktree();
+    await git(repo, ['config', 'status.showUntrackedFiles', 'no']);
+    const file = path.join(wt, 'new.txt');
+    fs.writeFileSync(file, 'keep me\n');
+    expect((await git(wt, ['status', '--porcelain'])).stdout).toBe('');
+    expect((await workspaceDiff(wt)).untracked).toEqual(['new.txt']);
+    expect((await removeWorktree(repo, wt)).removed).toBe(false);
+    expect(fs.readFileSync(file, 'utf8')).toBe('keep me\n');
+    fs.unlinkSync(file);
+    expect((await removeWorktree(repo, wt)).removed).toBe(true);
+  });
+
+  it('合回时包含 git status 隐藏的新文件，仍遵守忽略规则', async () => {
+    const { repo, wt } = await repoWithWorktree();
+    await git(repo, ['config', 'status.showUntrackedFiles', 'no']);
+    fs.writeFileSync(path.join(wt, '.gitignore'), '*.tmp\n');
+    fs.writeFileSync(path.join(wt, 'new.txt'), 'include me\n');
+    fs.writeFileSync(path.join(wt, 'cache.tmp'), 'ignore me\n');
+    expect(await mergeWorktreeBranch(repo, wt, 'cpmo/x', 'session')).toMatchObject({ ok: true, merged: true });
+    expect(fs.readFileSync(path.join(repo, 'new.txt'), 'utf8')).toBe('include me\n');
+    expect(fs.existsSync(path.join(repo, 'cache.tmp'))).toBe(false);
+  });
 
   it('未提交的改动先提交，再 --no-ff 合进主目录当前分支；没有新提交 = 不用合', async () => {
     const { repo, wt } = await repoWithWorktree();
