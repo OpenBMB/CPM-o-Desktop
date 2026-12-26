@@ -13,6 +13,7 @@ const DIFF_MAX_BYTES = 200_000;
 
 interface GitResult {
   ok: boolean;
+  exitCode?: number;
   stdout: string;
   stderr: string;
 }
@@ -20,7 +21,12 @@ interface GitResult {
 export function git(cwd: string, args: string[], timeoutMs = GIT_TIMEOUT_MS): Promise<GitResult> {
   return new Promise((resolve) => {
     execFile('git', ['-C', cwd, ...args], { timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, windowsHide: true }, (error, stdout, stderr) => {
-      resolve({ ok: error === null, stdout: String(stdout), stderr: String(stderr || (error?.message ?? '')) });
+      resolve({
+        ok: error === null,
+        ...(typeof error?.code === 'number' ? { exitCode: error.code } : {}),
+        stdout: String(stdout),
+        stderr: String(stderr || (error?.message ?? '')),
+      });
     });
   });
 }
@@ -181,6 +187,14 @@ async function identityArgs(cwd: string): Promise<string[]> {
  * 有冲突：列出冲突文件、merge --abort 恢复原样，不留半合并状态；主目录有会被覆盖的未提交改动时 git 自己会拒绝，原样报错。
  */
 export async function mergeWorktreeBranch(repo: string, worktreeDir: string, branch: string, message: string): Promise<MergeWorktreeResult> {
+  // 先检查主目录，再提交会话改动。冲突全部暂存后 MERGE_HEAD 仍在，其他操作也可能留下未合并的索引。
+  const pending = await git(repo, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD']);
+  if (pending.ok) return { ok: false, error: '主目录有尚未完成的合并，请先处理再合回会话分支' };
+  if (pending.exitCode !== 1) return { ok: false, error: `检查主目录合并状态失败：${pending.stderr.trim().slice(0, 200)}` };
+  const index = await git(repo, ['ls-files', '--unmerged', '-z']);
+  if (!index.ok) return { ok: false, error: `检查主目录冲突失败：${index.stderr.trim().slice(0, 200)}` };
+  if (index.stdout !== '') return { ok: false, error: '主目录有尚未解决的冲突，请先处理再合回会话分支' };
+
   if (fs.existsSync(worktreeDir)) {
     const dirty = await dirtyFiles(worktreeDir);
     if (dirty !== undefined && dirty.length > 0) {
@@ -201,12 +215,19 @@ export async function mergeWorktreeBranch(repo: string, worktreeDir: string, bra
   if (commits === 0) return { ok: true, merged: false, target, commits: 0 };
   const merge = await git(repo, [...(await identityArgs(repo)), 'merge', '--no-ff', '--no-edit', '-m', `CPM-o：合入 ${branch}`, branch], GIT_SNAPSHOT_TIMEOUT_MS);
   if (merge.ok) return { ok: true, merged: true, target, commits };
+  // Git 拒绝启动合并时不能撤销用户的操作。只清理本次合并会话分支产生的冲突。
+  const failure = { ok: false, error: `合并失败：${(merge.stderr.trim() || merge.stdout.trim()).slice(0, 300)}` } as const;
+  if (merge.exitCode !== 1) return failure;
+  const mergeHead = await git(repo, ['rev-parse', '--verify', 'MERGE_HEAD']);
+  const source = await git(repo, ['rev-parse', '--verify', `refs/heads/${branch}`]);
+  if (!mergeHead.ok || !source.ok || mergeHead.stdout !== source.stdout) return failure;
   const unmerged = await git(repo, ['diff', '--name-only', '--diff-filter=U', '-z']);
   const conflicts = unmerged.ok ? unmerged.stdout.split('\0').filter(Boolean) : [];
   if (conflicts.length > 0) {
-    await git(repo, ['merge', '--abort']);
+    const abort = await git(repo, ['merge', '--abort']);
+    if (!abort.ok) return { ok: false, error: `撤销合并失败，请检查主目录：${abort.stderr.trim().slice(0, 200)}` };
     const named = conflicts.slice(0, 5).join('、') + (conflicts.length > 5 ? ' 等' : '');
     return { ok: false, error: `有 ${conflicts.length} 个文件冲突（${named}），已撤销合并，主目录保持原样`, conflicts: conflicts.slice(0, 50) };
   }
-  return { ok: false, error: `合并失败：${(merge.stderr.trim() || merge.stdout.trim()).slice(0, 300)}` };
+  return failure;
 }

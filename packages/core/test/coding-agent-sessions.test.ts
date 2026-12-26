@@ -355,4 +355,31 @@ describe('worktree 分支合回主目录', () => {
     expect((await git(repo, ['status', '--porcelain'])).stdout.trim()).toBe('');
     expect(fs.existsSync(path.join(repo, '.git', 'MERGE_HEAD'))).toBe(false);
   });
+
+  it.each(['merge', 'merge-staged', 'cherry-pick'])('主目录已有 %s 时保留解冲突进度，也不提交会话改动', async (operation) => {
+    const { repo, wt, id } = await repoWithWorktree();
+    const file = path.join(repo, 'a.txt');
+    await git(repo, ['switch', '-c', 'peer']);
+    fs.writeFileSync(file, 'peer\n');
+    await git(repo, [...id, 'commit', '-am', 'peer']);
+    await git(repo, ['switch', 'main']);
+    fs.writeFileSync(file, 'main\n');
+    await git(repo, [...id, 'commit', '-am', 'main']);
+    const pick = operation === 'cherry-pick';
+    expect((await git(repo, [...id, pick ? 'cherry-pick' : 'merge', 'peer'])).ok).toBe(false);
+    const marker = pick ? 'CHERRY_PICK_HEAD' : 'MERGE_HEAD';
+    const pending = await git(repo, ['rev-parse', '--verify', marker]);
+    expect(pending.ok).toBe(true);
+    fs.writeFileSync(file, 'my resolution\n');
+    if (operation === 'merge-staged') await git(repo, ['add', 'a.txt']);
+    const index = await git(repo, ['ls-files', '--stage']);
+    fs.writeFileSync(path.join(wt, 'b.txt'), 'session\n');
+
+    const result = await mergeWorktreeBranch(repo, wt, 'cpmo/x', 'session');
+    expect(result.ok).toBe(false);
+    expect(fs.readFileSync(file, 'utf8')).toBe('my resolution\n');
+    expect(await git(repo, ['rev-parse', '--verify', marker])).toEqual(pending);
+    expect(await git(repo, ['ls-files', '--stage'])).toEqual(index);
+    expect((await git(wt, ['status', '--porcelain', '-uall'])).stdout).toBe('?? b.txt\n');
+  });
 });
