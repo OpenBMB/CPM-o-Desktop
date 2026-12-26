@@ -67,11 +67,11 @@ describe('规则引擎 · 各类说法', () => {
     '全部取消吧', '把任务都停了', '所有的任务都取消', '都不用查了', '都别查了', '请帮我取消所有后台任务',
     '算了，全部取消吧', '所有任务都先暂停', '都先停一下', '先停下所有任务', '现在把所有任务都取消',
   ])('「%s」明确要求全停', (message) => {
-    expect(judge(message, [FLIGHT, WEATHER])).toMatchObject({ decision: { route: 'cancel', cancelAll: true } });
+    expect(judge(message, [FLIGHT, WEATHER]).decision).toEqual({ route: 'cancel', taskId: WEATHER.id, additionalTaskIds: [FLIGHT.id] });
   });
 
   it.each(['成都的机票取消，天气继续查', '全部取消，天气除外', '把这个任务全部取消'])('「%s」不能扩大为全部任务', (message) => {
-    expect(judge(message, [FLIGHT, WEATHER]).decision).not.toHaveProperty('cancelAll');
+    expect(judge(message, [FLIGHT, WEATHER]).decision).not.toHaveProperty('additionalTaskIds');
   });
 
   it('取消：多个任务又没点名时按最近对话挑目标，但把握度压到门槛以下（破坏性动作交给模型确认）', () => {

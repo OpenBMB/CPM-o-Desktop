@@ -28,7 +28,8 @@ export type RouteDecision =
   | { route: 'append'; taskId: string }
   | { route: 'new' }
   | { route: 'answer'; promptId: string; taskId: string }
-  | { route: 'cancel'; taskId: string; cancelAll?: true }
+  /** 全停时固定判定开始时的其余任务，执行时不能再扩大范围。 */
+  | { route: 'cancel'; taskId: string; additionalTaskIds?: readonly string[] }
   | { route: 'query'; taskId: string };
 
 export type RouteKind = RouteDecision['route'];

@@ -446,8 +446,10 @@ function judgeChinese(input: RouterInput): RuleJudgement {
       const base = all ? 0.95 : followUp !== undefined ? 0.88 : scaled(0.95, target, 0.6);
       const confidence = Math.min(base, asking ? 0.7 : 1);
       const note = `${all ? '（全部任务）' : targetNote(target)}${asking ? '（它正挂着提问）' : ''}${followUp !== undefined ? '（带接续要求）' : ''}`;
+      const decision: RouteDecision = { route: 'cancel', taskId: target.task.id };
+      if (all) decision.additionalTaskIds = tasks.map((task) => task.id).filter((id) => id !== target.task.id);
       return {
-        ...judgement({ route: 'cancel', taskId: target.task.id, ...(all ? { cancelAll: true } : {}) }, confidence, `取消类短句${note}`, 'cancel'),
+        ...judgement(decision, confidence, `取消类短句${note}`, 'cancel'),
         ...(followUp !== undefined ? { followUp } : {}),
       };
     }

@@ -5022,7 +5022,7 @@ class CoreInteractionDuplex implements InteractionDuplex {
         outcome = this.routeCancel(
           job,
           decision.taskId,
-          decision.cancelAll,
+          decision.additionalTaskIds,
           verdict.rules.decision.route === 'cancel' ? verdict.rules.followUp : undefined,
         );
         break;
@@ -5157,15 +5157,14 @@ class CoreInteractionDuplex implements InteractionDuplex {
    */
   /**
    * cancel：停掉目标任务，这次调用挂到它身上由取消通知回填。
-   * - all（「取消所有 / 全部任务」）：本会话全部活任务都停；一个 tool_call_id 只能归一个任务（§14.9 只闭合一次），
+   * - 「取消所有 / 全部任务」只停判定开始时的目标。一个 tool_call_id 只能归一个任务（§14.9 只闭合一次），
    *   所以只挂到判定出的那一个（挂不上就挨个试），其余活任务直接 cancel——它们各自的原调用由 brain 用取消通知回填。
    * - followUp（「结束这个任务，你来直接做」）：目标任务停掉，这次调用不挂到被取消的任务上，而是转去给按接续要求新建的任务
    *   （新任务的需求 = 原需求 + 用户追加要求，模型才知道「直接做」的是什么）；结论回这次调用。
    */
-  private routeCancel(job: DelegationJob, taskId: string, all?: boolean, followUp?: string): RouteOutcome {
+  private routeCancel(job: DelegationJob, taskId: string, additionalTaskIds: readonly string[] = [], followUp?: string): RouteOutcome {
     const ctx = this.center.context;
-    const others = all && this.sessionId !== undefined ? ctx.brain.activeTasks(this.sessionId).map((task) => task.id).filter((id) => id !== taskId) : [];
-    const targets = [taskId, ...others];
+    const targets = [taskId, ...additionalTaskIds];
     if (followUp !== undefined) {
       const origin = ctx.brain.observe(taskId);
       const stoppedIds: string[] = [];

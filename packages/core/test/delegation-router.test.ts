@@ -157,7 +157,7 @@ describe('判定层（纯函数）', () => {
   it('只有明确要求全停且模型未指定任务时才取消全部，缺 id 本身不足以全停', () => {
     const input = { ...INPUT, message: '全部取消吧' };
     const cancel = json({ route: 'cancel' });
-    expect(parseRouterOutput(cancel, input)?.decision).toMatchObject({ route: 'cancel', cancelAll: true });
+    expect(parseRouterOutput(cancel, input)?.decision).toEqual({ route: 'cancel', taskId: 'task_flight', additionalTaskIds: ['task_weather'] });
     expect(parseRouterOutput(cancel, { ...input, message: '取消吧' })?.decision).toEqual({ route: 'cancel', taskId: 'task_flight' });
     expect(parseRouterOutput(cancel, { ...input, message: '天气都不用查了' })?.decision).toEqual({ route: 'cancel', taskId: 'task_weather' });
     // 即使模型点名的就是规则选的最新任务，也只执行单项取消。

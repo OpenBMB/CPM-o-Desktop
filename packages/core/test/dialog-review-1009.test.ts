@@ -6,7 +6,7 @@
  * - open_path 对网页类文件走 file:// URL（默认应用可能是编辑器）；
  * - 会话共享工作区的「已有文件」尾注（同步有界清单）；
  * - 进度口播：这一步跑得久（≥60s）时补「这一步已用多久」，run_agent 时带子智能体一句进展（「已用 30 秒」连说三遍）；
- * - 路由规则：「取消所有任务」= cancelAll；「结束这个任务，你来直接做」= cancel + followUp；整栈：全部停掉 / 停掉后按接续要求另开；
+ * - 路由规则：「取消所有任务」带上其余任务 ID；「结束这个任务，你来直接做」= cancel + followUp；整栈：全部停掉 / 停掉后按接续要求另开；
  * - 定位兜底：拿不到位置且配置了默认城市 → 工具结果带 fallback_location 与如实说明。
  */
 import fs from 'node:fs';
@@ -170,9 +170,9 @@ describe('进度口播：这一步的用时 + 子智能体进展', () => {
 describe('路由规则：取消全部 / 取消后接续', () => {
   const WEATHER: RouterTask = { id: 'task_weather', request: '查一下北京明天的天气', appends: [], status: '第1轮，正在联网搜索' };
   const PAGE: RouterTask = { id: 'task_page', request: '帮我写个抽奖页面', appends: [], status: '第1轮，正在交给子智能体处理' };
-  it('「取消所有的任务」→ cancel + cancelAll，把握够', () => {
+  it('「取消所有的任务」→ cancel 带上其余任务 ID，把握够', () => {
     const verdict = judgeByRules({ tasks: [WEATHER, PAGE], recent: [], message: '取消所有的任务呗。' });
-    expect(verdict).toMatchObject({ decision: { route: 'cancel', cancelAll: true }, rule: 'cancel' });
+    expect(verdict).toMatchObject({ decision: { route: 'cancel', taskId: PAGE.id, additionalTaskIds: [WEATHER.id] }, rule: 'cancel' });
     expect(verdict.confidence).toBeGreaterThanOrEqual(RULE_CONFIDENT);
     expect(verdict.followUp).toBeUndefined();
   });
@@ -181,13 +181,13 @@ describe('路由规则：取消全部 / 取消后接续', () => {
       const verdict = judgeByRules({ tasks: [PAGE], recent: [], message });
       expect(verdict, message).toMatchObject({ decision: { route: 'cancel', taskId: PAGE.id }, rule: 'cancel', followUp: message.trim() });
       expect(verdict.confidence, message).toBeGreaterThanOrEqual(RULE_CONFIDENT);
-      expect(verdict.decision, message).not.toHaveProperty('cancelAll');
+      expect(verdict.decision, message).not.toHaveProperty('additionalTaskIds');
     }
   });
   it('普通取消短句两项都不带', () => {
     const verdict = judgeByRules({ tasks: [WEATHER], recent: [], message: '算了不用查了' });
     expect(verdict.decision).toEqual({ route: 'cancel', taskId: WEATHER.id });
-    expect(verdict.decision).not.toHaveProperty('cancelAll');
+    expect(verdict.decision).not.toHaveProperty('additionalTaskIds');
     expect(verdict.followUp).toBeUndefined();
   });
 });

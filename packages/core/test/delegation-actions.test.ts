@@ -185,6 +185,22 @@ describe('前台委派动作 · 整栈', () => {
     expectEachClosedOnce(h, ['a', 'stop']);
   });
 
+  it('全部取消只覆盖判定时的任务，等待模型期间新开的任务不受影响', async () => {
+    let decide!: (text: string) => void;
+    const router = new RouterStub(() => new Promise<string>((resolve) => { decide = resolve; }));
+    const h = await createHarness({ router, routerConfig: { mode: 'llm' } });
+    const flight = h.ctx.brain.delegate('查机票', 'default', h.sessionId);
+    const weather = h.ctx.brain.delegate('查天气', 'default', h.sessionId);
+    h.delegate('stop', { message: '全部取消' });
+    await vi.waitFor(() => expect(router.requests).toHaveLength(1));
+    const later = h.ctx.brain.delegate('查汇率', 'default', h.sessionId);
+    decide(json({ route: 'cancel' }));
+
+    const action = await waitAction(h, 'stop');
+    expect([...(action.delegationIds ?? [])].sort()).toEqual([flight.id, weather.id].sort());
+    expect(h.ctx.brain.activeTasks(h.sessionId).map((task) => task.id)).toEqual([later.id]);
+  });
+
   it('口头回答后台提问 → answer（点名提问所属任务）；「回答：」状态帧照旧', async () => {
     const router = new RouterStub((messages) => json({ route: 'answer', promptId: promptIdIn(messages) }));
     const h = await createHarness({ router, userPrompt: true });
