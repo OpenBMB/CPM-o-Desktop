@@ -65,8 +65,6 @@ export interface RuleJudgement {
   /** 一句理由（留痕用，≤ 20 字左右）。 */
   reason: string;
   rule: RuleId;
-  /** cancel 专用：true = 「取消所有任务」，bridge 要停掉本会话全部活任务（decision.taskId 只是其中最新的一个）。 */
-  cancelAll?: boolean;
   /** cancel 专用：取消之后要接着做的新要求（「结束这个任务，你来直接做」里的后半句）；bridge 取消完按它新建任务。 */
   followUp?: string;
 }
@@ -235,19 +233,20 @@ function targetNote(target: Target): string {
 /** 取消词（出现即疑似取消；剩下的只能是填充词或对某个任务的点名）。 */
 const CANCEL_WORDS =
   '(?:算了|不用了|不用(?:再)?(?:查|弄|做|找|订|搜|看|管|麻烦|问)了?|不需要了|不要了|别(?:再)?(?:查|弄|做|找|订|搜|管|问)了|不(?:查|弄|做|找|订|搜|问)了|' +
-  '取消(?:掉|了)?|暂停|停(?:下来|下|一下|掉|了|止)|先停|先别(?:查|弄|做|找)了|先不(?:查|弄|做|找)了|不必了|没必要了|不想要了|不想查了|' +
+  '取消(?:掉|了)?|暂停|(?:先)?停(?:下来|下|一下|掉|了|止)|先停|先别(?:查|弄|做|找)了|先不(?:查|弄|做|找)了|不必了|没必要了|不想要了|不想查了|' +
   '结束(?:这个|那个|掉|了)?(?:任务)?|终止|中止|关掉|叫停|不要(?:再)?(?:跑|做|弄|查)了|别跑了|撤(?:回|掉)|撤了)';
-/**
- * 「全部」限定（「取消所有的任务」「把任务都停了」）：取消类短句带它时目标是本会话全部活任务，不挑一个。
- */
-const CANCEL_ALL_SCOPE = /(?:所有|全部|都|一并|统统|通通)/u;
+/** 去掉取消词和客套语后，整句只能泛指全部任务。「成都」「机票都」中的「都」不能单独算。 */
+const CANCEL_ALL_SCOPE =
+  /^(?:(?:所有|全部)(?:的?(?:后台)?(?:任务|事情))?(?:都|一并|统统|通通)?|(?:(?:后台)?(?:任务|事情))?(?:全都|都|全部|一并|统统|通通))$/u;
+const CANCEL_SCOPE_FILLER = /^(?:请你?|麻烦你?|帮我|给我|现在|先|把|将|就)+|(?:先|一下|了|吧|啊|呀|呗|啦)+$/gu;
+/** 只查取消词之前的否定（「别把机票取消」），取消词本身带的「别查了」「不用查了」不算。 */
+const CANCEL_NEGATION = /[不别勿]/u;
 /**
  * 取消后紧跟的新做法（「结束这个任务，你来直接做」「停掉，不用子智能体自己写」）：判定仍是 cancel，但把剩下的要求带回去——
  * bridge 取消完立刻按它新建任务，用户不用再说一遍（10-09：用户说了三遍「不用子智能体你直接做」，任务没停也没重做）。
  */
 const CANCEL_FOLLOWUP = /(?:你来|你自己|直接|自己)(?:来)?(?:做|写|弄|处理|搞|干)|不(?:用|要|走|经过?)(?:子智能体|子agent|subagent|agent|后台)/iu;
 const CANCEL_CORE = new RegExp(CANCEL_WORDS, 'u');
-const CANCEL_ALL = new RegExp(CANCEL_WORDS, 'gu');
 /** 软取消：「先不急 / 回头再说」——多半是先放下，但也可能只是「不着急、慢慢来」，把握度低。 */
 const SOFT_CANCEL = /(?:先不急|不急了|先放一放|先放放|先放着|回头再说|以后再说|改天再说|晚点再说|等会儿再说)/u;
 /** 「不着急，慢慢查」：不是取消。 */
@@ -428,11 +427,15 @@ function judgeChinese(input: RouterInput): RuleJudgement {
     if (YES_NO_QUESTION.test(prompt.question) && YES_NO_REPLY.test(plain)) return judgement(answer, 0.85, '对是非问句的回答', 'answer-yes-no');
   }
 
-  // 3. 取消：只由取消词 + 填充词 + 对某个任务的点名组成；「所有 / 全部 / 都」= 取消本会话全部任务；
+  // 3. 取消：只由取消词 + 填充词 + 对某个任务的点名组成；全停必须明确指向全部任务。
   //    取消词后面跟着「你来直接做 / 不用子智能体」这类新做法 = 仍是取消，把后半句作为取消后的接续要求带回去
-  if (text !== '' && CANCEL_CORE.test(text)) {
-    const all = CANCEL_ALL_SCOPE.test(text);
-    const rest = remainderAfter(text.replace(CANCEL_ALL_SCOPE, ''), CANCEL_ALL);
+  const questionLike = QUESTION_LIKE.test(raw);
+  const cancelParts = text.split(CANCEL_CORE);
+  const mayCancel = !questionLike && !cancelParts.slice(0, -1).some((part) => CANCEL_NEGATION.test(part));
+  if (mayCancel && cancelParts.length > 1) {
+    const remainder = cancelParts.join('');
+    const all = CANCEL_ALL_SCOPE.test(remainder.replace(LEADING_FILLER, '').replace(CANCEL_SCOPE_FILLER, ''));
+    const rest = stripFillers(remainder);
     const named = rest === '' ? undefined : namesTask(rest, input);
     const followUp = CANCEL_FOLLOWUP.test(raw) ? raw.trim() : undefined;
     if (rest === '' || named !== undefined || all || followUp !== undefined) {
@@ -443,14 +446,15 @@ function judgeChinese(input: RouterInput): RuleJudgement {
       const base = all ? 0.95 : followUp !== undefined ? 0.88 : scaled(0.95, target, 0.6);
       const confidence = Math.min(base, asking ? 0.7 : 1);
       const note = `${all ? '（全部任务）' : targetNote(target)}${asking ? '（它正挂着提问）' : ''}${followUp !== undefined ? '（带接续要求）' : ''}`;
+      const decision: RouteDecision = { route: 'cancel', taskId: target.task.id };
+      if (all) decision.additionalTaskIds = tasks.map((task) => task.id).filter((id) => id !== target.task.id);
       return {
-        ...judgement({ route: 'cancel', taskId: target.task.id }, confidence, `取消类短句${note}`, 'cancel'),
-        ...(all ? { cancelAll: true } : {}),
+        ...judgement(decision, confidence, `取消类短句${note}`, 'cancel'),
         ...(followUp !== undefined ? { followUp } : {}),
       };
     }
   }
-  if (SOFT_CANCEL.test(text) && !TAKE_YOUR_TIME.test(text) && length(text) <= 12) {
+  if (mayCancel && SOFT_CANCEL.test(text) && !TAKE_YOUR_TIME.test(text) && length(text) <= 12) {
     const target = pickTarget(input, text);
     return judgement({ route: 'cancel', taskId: target.task.id }, scaled(0.6, target, 0.5), `像是先放下这件事${targetNote(target)}`, 'soft-cancel');
   }
@@ -468,7 +472,6 @@ function judgeChinese(input: RouterInput): RuleJudgement {
     }
   }
 
-  const questionLike = QUESTION_LIKE.test(raw);
   const marker = NEW_MARKER.test(text);
   const related = relation(text, input);
 
