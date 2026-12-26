@@ -410,7 +410,7 @@ export const coding: Shape<typeof zh> = {
       summary: 'Spoken summary length limit',
       summaryHelp: 'Maximum characters of the one-line summary read aloud at the end of each turn.',
       followUp: 'Follow-up rounds',
-      followUpHelp: 'Requests you add while the agent runs are handed to it after the turn; at most this many extra rounds.',
+      followUpHelp: 'Supported agents can receive text during a turn. This limit only applies to extra turns. Set it to 0 to disable extra turns.',
       worktreeRoot: 'Worktree directory',
       worktreeRootHelp: 'Workspaces using worktree isolation create each session\'s worktree here; empty = coding-worktrees in the data directory.',
       worktreeRootPlaceholder: 'Empty = default location',

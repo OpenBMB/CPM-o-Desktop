@@ -96,6 +96,23 @@ async function setup() {
 }
 
 describe('coding 前台：点名另一个 agent 的话不并进正在跑的那件', () => {
+  it('追加未交付时，前台回填不能声称已经一起处理', async () => {
+    const { ctx, delegate, open } = await setup();
+    ctx.configCenter.set('coding-agent', 'maxFollowUpRounds', 0);
+    const replies = new Map<string, string>();
+    ctx.o5.ws.onOutbound((event) => {
+      if (event.type === 'input.tool_result') replies.set(event.tool_call_id, event.result);
+    });
+    delegate('tc_1', { message: '慢慢做：更新说明' });
+    const run = await waitFor(() => ctx.agentRunner.listRuns().active[0]);
+    delegate('tc_2', { message: '顺便补个例子' });
+    await waitFor(() => ctx.brain.snapshot(run.taskId)?.pendingSends === 1 ? true : undefined);
+    open();
+    const text = await waitFor(() => replies.get('tc_2'));
+    expect(text).toContain('有 1 条追加指令未及生效');
+    expect(text).not.toContain('一起处理了');
+  });
+
   it('话里点名 / agent 参数点名另一个 agent：另开一件、新会话、同一文件夹里不排队直接跑；没点名或点的同一个照旧追加', async () => {
     const { ctx, delegate, open } = await setup();
     delegate('tc_1', { message: '慢慢做：实现一个太阳东升西落的动画' });
