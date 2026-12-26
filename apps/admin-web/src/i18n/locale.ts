@@ -1,10 +1,10 @@
 /**
  * 界面语言（i18n）核心：支持的语言、系统语言探测、用户偏好（跟随系统 / 指定语言）与持久化。
  *
- * - 内置 zh-CN / en / fr / ru / ja / ko；此外用户与随包语言包目录下的 `<code>.json`（见 customLocales.ts）
+ * - 内置 zh-CN / en / fr / pt-BR / ru / ja / ko；此外用户与随包语言包目录下的 `<code>.json`（见 customLocales.ts）
  *   也会注册成运行期语言（类型上拆成 BuiltinLocale 与 Locale：静态地图只用 BuiltinLocale，运行期语言可为任意自定义码）；
  * - 偏好 'auto' = 跟随系统（navigator.languages，桌面客户端里即 macOS 系统语言）：
- *   每个系统语言标签依次匹配：自定义语言精确匹配（大小写不敏感）→ 自定义语言主语言子标签匹配（pt-* → pt-BR）→ 内置语言；都不支持回落英文；
+ *   每个系统语言标签依次匹配：自定义语言精确匹配（大小写不敏感）→ 内置语言码精确匹配（装了 pt-PT 包时 pt-BR 系统仍用内置 pt-BR）→ 自定义语言主语言子标签匹配（es-* → es-MX）→ 内置语言；都不支持回落英文；
  *   自定义语言包异步加载完成后调用 finishCustomLocaleLoad() 会重算当前语言（解析结果变化即生效，并触发 revision）；
  * - 偏好存 localStorage 键 `cpm-admin.locale`（值 'auto' 或语言码，可被演示台 / 脚本在首帧前预置）；URL `?lang=<码>` 同样写入；
  * - 文案对象按语言整包提供（messages/<locale> 或自定义 JSON），缺项在运行时回落 en → zh-CN；
@@ -12,10 +12,10 @@
  */
 import { create } from 'zustand';
 
-export const LOCALES = ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const;
+export const LOCALES = ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const;
 /** 内置语言码（静态文案包 / 配置覆盖层 / antd 地图的键）。 */
 export type BuiltinLocale = (typeof LOCALES)[number];
-/** 运行期语言码：内置六语或自定义语言包代码（如 pt-BR）。 */
+/** 运行期语言码：内置七语或自定义语言包代码（如 es-MX）。 */
 export type Locale = BuiltinLocale | (string & {});
 /** 用户偏好：跟随系统或指定语言。 */
 export type LocalePreference = 'auto' | Locale;
@@ -45,13 +45,14 @@ const BUILTIN_LOCALE_META: Record<BuiltinLocale, LocaleMeta> = {
   'zh-CN': { native: '简体中文', english: 'Chinese (Simplified)', htmlLang: 'zh-CN', intl: 'zh-CN' },
   en: { native: 'English', english: 'English', htmlLang: 'en', intl: 'en-US' },
   fr: { native: 'Français', english: 'French', htmlLang: 'fr', intl: 'fr-FR' },
+  'pt-BR': { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' },
   ru: { native: 'Русский', english: 'Russian', htmlLang: 'ru', intl: 'ru-RU' },
   ja: { native: '日本語', english: 'Japanese', htmlLang: 'ja', intl: 'ja-JP' },
   ko: { native: '한국어', english: 'Korean', htmlLang: 'ko', intl: 'ko-KR' },
 };
 
 /**
- * 语言元数据：内置六项静态提供；运行期索引自定义语言码（如 `LOCALE_META['pt-BR']`）时由 Proxy 回落已注册元数据
+ * 语言元数据：内置七项静态提供；运行期索引自定义语言码（如 `LOCALE_META['es-MX']`）时由 Proxy 回落已注册元数据
  * 或按代码派生的兜底元数据（保证 html lang / Intl 不抛）。
  */
 export const LOCALE_META: Record<Locale, LocaleMeta> = new Proxy(
@@ -161,7 +162,7 @@ function findCustomPrimary(tag: string, codes: readonly string[]): string | unde
   return codes.find((code) => primaryOf(code) === primary);
 }
 
-/** 单个 BCP 47 标签 → 内置语言（zh-* 一律简体中文；子标签忽略）；不认识回 undefined。 */
+/** 单个 BCP 47 标签 → 内置语言（zh-* 一律简体中文，pt-* 一律巴西葡语；子标签忽略）；不认识回 undefined。 */
 export function matchBuiltinLocale(tag: string): BuiltinLocale | undefined {
   const primary = primaryOf(tag);
   switch (primary) {
@@ -171,6 +172,8 @@ export function matchBuiltinLocale(tag: string): BuiltinLocale | undefined {
       return 'en';
     case 'fr':
       return 'fr';
+    case 'pt':
+      return 'pt-BR';
     case 'ru':
       return 'ru';
     case 'ja':
@@ -183,12 +186,14 @@ export function matchBuiltinLocale(tag: string): BuiltinLocale | undefined {
 }
 
 /**
- * 单个 BCP 47 标签 → 语言：自定义精确匹配（大小写不敏感）→ 自定义主语言子标签匹配（pt-PT / pt → pt-BR）→ 内置语言。
+ * 单个 BCP 47 标签 → 语言：自定义精确匹配（大小写不敏感）→ 内置语言码精确匹配 → 自定义主语言子标签匹配（es-ES / es → es-MX）→ 内置语言。
  * customCodes 缺省取当前已注册的自定义语言码。
  */
 export function matchLocale(tag: string, customCodes: readonly string[] = customLocaleCodes()): Locale | undefined {
   const exact = findCustomExact(tag, customCodes);
   if (exact !== undefined) return exact;
+  const builtin = LOCALES.find((code) => normalizeTag(code) === normalizeTag(tag));
+  if (builtin !== undefined) return builtin;
   const primary = findCustomPrimary(tag, customCodes);
   if (primary !== undefined) return primary;
   return matchBuiltinLocale(tag);

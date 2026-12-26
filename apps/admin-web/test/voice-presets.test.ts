@@ -171,7 +171,7 @@ describe('六语', () => {
       expect(t.exists('X')).toContain('X');
       for (const value of [t.fill, t.existsDetail, t.useExisting, t.or]) {
         expect(value.trim()).not.toBe('');
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(value), `${locale}: ${value}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(value), `${locale}: ${value}`).toBe(false);
       }
     });
   }

@@ -30,7 +30,7 @@ import { memoryKindLabel } from '../src/utils/memoryKinds';
 import type { MemoryL2Entry } from '../src/types/api';
 import { seedStore } from './helpers/ssrStore';
 
-const LOCALES: Locale[] = ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'];
+const LOCALES: Locale[] = ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'];
 const zh = getMessages('zh-CN').memory.kinds;
 
 function entry(id: string, kind: string, title: string): MemoryL2Entry {

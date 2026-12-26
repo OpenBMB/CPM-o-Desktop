@@ -205,17 +205,17 @@ pnpm dev
 
 ### 语言
 
-界面内置简体中文、English、Français、Русский、日本語、한국어 六种语言。随应用打包的语言包（位于 `apps/admin-web/public/locales/`）同样会出现在语言菜单中，并在系统语言匹配时自动生效——例如随包提供 `pt-BR.json` 后，在 `pt-BR` / `pt-*` 系统上无需设置即可自动选中。我们不会为每种语言都内置发版，你可以自行提供翻译文件。
+界面内置简体中文、English、Français、Português (Brasil)、Русский、日本語、한국어 七种语言。随应用打包的语言包（位于 `apps/admin-web/public/locales/`）同样会出现在语言菜单中，并在系统语言匹配时自动生效——例如随包提供 `es-MX.json` 后，在 `es-MX` / `es-*` 系统上无需设置即可自动选中。我们不会为每种语言都内置发版，你可以自行提供翻译文件。
 
-添加其他语言（例如 `pt-BR`）：
+添加其他语言（例如 `es-MX`）：
 
 ```sh
-pnpm i18n:template en --out pt-BR.json
+pnpm i18n:template en --out es-MX.json
 mkdir -p ~/.cpm-harness/locales
-mv pt-BR.json ~/.cpm-harness/locales/pt-BR.json
+mv es-MX.json ~/.cpm-harness/locales/es-MX.json
 ```
 
-先修改 `native`、`english` 并翻译各条文案（带参数的文案用 `{0}`、`{1}`… 占位符）。刷新页面后，该语言会出现在语言菜单中；系统语言匹配时自动选中（如 `pt-BR` 或其他 `pt-*` 标签），缺失项回落英文。`~/.cpm-harness/locales/` 下的同名文件会覆盖随包文件；Windows 用户目录为 `%USERPROFILE%\.cpm-harness\locales`。文件格式、模板命令与限制见[语言与翻译](docs/languages.md)。
+先修改 `native`、`english` 并翻译各条文案（带参数的文案用 `{0}`、`{1}`… 占位符）。刷新页面后，该语言会出现在语言菜单中；系统语言匹配时自动选中（如 `es-MX` 或其他 `es-*` 标签），缺失项回落英文。`~/.cpm-harness/locales/` 下的同名文件会覆盖随包文件；Windows 用户目录为 `%USERPROFILE%\.cpm-harness\locales`。文件格式、模板命令与限制见[语言与翻译](docs/languages.md)。
 
 ### 常见问题
 

@@ -161,7 +161,7 @@ describe('install 结果提示', () => {
 
 describe('六种语言都有新键', () => {
   it('revealInstaller / manualInstall / installerRevealFailed / openDownloadPage / revealingInstaller 非空', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ja', 'ko', 'ru'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ja', 'ko', 'ru'] as const) {
       const t = getMessages(locale).about.update;
       for (const value of [t.revealInstaller.mac, t.revealInstaller.windows, t.revealInstaller.linux, t.manualInstall.windows, t.manualInstall.linux, t.openDownloadPage, t.revealingInstaller, t.installerRevealed]) {
         expect(value.trim().length, locale).toBeGreaterThan(0);

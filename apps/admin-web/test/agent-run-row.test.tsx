@@ -27,7 +27,7 @@ import { useLocaleStore, type Locale } from '../src/i18n/locale';
 import { getMessages } from '../src/i18n/messages';
 import { seedStore } from './helpers/ssrStore';
 
-const LOCALES: readonly Locale[] = ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'];
+const LOCALES: readonly Locale[] = ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'];
 
 function render(node: React.ReactElement): string {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

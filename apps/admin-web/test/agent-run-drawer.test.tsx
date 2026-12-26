@@ -117,7 +117,7 @@ describe('AgentRunDetailBody', () => {
   });
 
   it('旧行：只有最少字段也渲染（旧版记录标签、无进度）；六语都能渲染', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as Locale[]) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as Locale[]) {
       seedStore(useLocaleStore, { preference: locale, locale });
       const words = getMessages(locale).chat.agentRuns;
       const legacy = render(<AgentRunDetailBody run={{ runId: 'run_old', profile: 'codex', label: 'Codex', status: 'failed', task: '', taskId: 't-old', createdAt: 1, legacy: true, timeline: [], error: '退出码 1' }} now={2} />);

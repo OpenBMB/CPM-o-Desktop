@@ -143,7 +143,7 @@ describe('六语', () => {
       expect(html.replace(/undefined_list/g, '')).not.toContain('undefined');
       expect(html).toContain(esc(FAKE_PRESET_WORDS.action));
       expect(html).toContain(esc(m.settings.modelsPanel.voice.title));
-      if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(html), locale).toBe(false);
+      if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(html), locale).toBe(false);
     });
   }
 });

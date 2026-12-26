@@ -59,9 +59,9 @@ describe('custom locale scanning', () => {
   it('随包与用户目录合并，同名用户文件覆盖随包；坏文件列入 valid=false + error', () => {
     const bundledDir = dir('scan-bundled');
     const userDir = dir('scan-user');
-    writeJson(path.join(bundledDir, 'pt-BR.json'), validLocale('Português (Brasil)', 'Portuguese (Brazil)'));
-    writeJson(path.join(bundledDir, 'pt-PT.json'), validLocale('Português (Portugal)', 'Portuguese (Portugal)'));
-    writeJson(path.join(userDir, 'pt-BR.json'), { ...validLocale('Português do Brasil (custom)', 'Brazilian Portuguese'), config: { namespaces: { appearance: { label: 'Aparência' } } } });
+    writeJson(path.join(bundledDir, 'es-MX.json'), validLocale('Español (México)', 'Spanish (Mexico)'));
+    writeJson(path.join(bundledDir, 'es-ES.json'), validLocale('Español (España)', 'Spanish (Spain)'));
+    writeJson(path.join(userDir, 'es-MX.json'), { ...validLocale('Español de México (custom)', 'Mexican Spanish'), config: { namespaces: { appearance: { label: 'Apariencia' } } } });
     fs.writeFileSync(path.join(userDir, 'bad.json'), '{not json', 'utf8');
     writeJson(path.join(userDir, 'empty.json'), { native: 'No Messages' });
     fs.writeFileSync(path.join(userDir, 'big.json'), Buffer.alloc(CUSTOM_LOCALE_MAX_BYTES + 32, 0x20));
@@ -75,35 +75,35 @@ describe('custom locale scanning', () => {
 
     const dirs = { bundledDir, userDir };
     const list = listCustomLocales(dirs);
-    expect(list.map((item) => item.code)).toEqual(['bad', 'big', 'empty', 'pt-BR', 'pt-PT']);
-    const ptBr = list.find((item) => item.code === 'pt-BR')!;
-    expect(ptBr).toMatchObject({ native: 'Português do Brasil (custom)', english: 'Brazilian Portuguese', source: 'user', valid: true, hasConfig: true });
-    expect(list.find((item) => item.code === 'pt-PT')).toMatchObject({ source: 'bundled', valid: true, hasConfig: false });
+    expect(list.map((item) => item.code)).toEqual(['bad', 'big', 'empty', 'es-ES', 'es-MX']);
+    const esMx = list.find((item) => item.code === 'es-MX')!;
+    expect(esMx).toMatchObject({ native: 'Español de México (custom)', english: 'Mexican Spanish', source: 'user', valid: true, hasConfig: true });
+    expect(list.find((item) => item.code === 'es-ES')).toMatchObject({ source: 'bundled', valid: true, hasConfig: false });
     expect(list.find((item) => item.code === 'bad')).toMatchObject({ valid: false, error: 'invalid_json', source: 'user', native: 'bad', english: 'bad' });
     expect(list.find((item) => item.code === 'empty')).toMatchObject({ valid: false, error: 'missing_messages' });
     expect(list.find((item) => item.code === 'big')).toMatchObject({ valid: false, error: 'file_too_large' });
     expect(list.some((item) => item.code === 'en' || item.code === 'EN')).toBe(false);
 
-    const read = readCustomLocale(dirs, 'pt-BR');
+    const read = readCustomLocale(dirs, 'es-MX');
     expect(read.ok).toBe(true);
     if (read.ok) {
       expect(read.source).toBe('user');
-      expect(read.payload.messages).toEqual({ common: { save: 'Português do Brasil (custom)' } });
-      expect(read.payload.config).toEqual({ namespaces: { appearance: { label: 'Aparência' } }, fields: {} });
+      expect(read.payload.messages).toEqual({ common: { save: 'Español de México (custom)' } });
+      expect(read.payload.config).toEqual({ namespaces: { appearance: { label: 'Apariencia' } }, fields: {} });
     }
     // 大小写不敏感查 code
-    expect(readCustomLocale(dirs, 'pt-br')).toMatchObject({ ok: true, payload: { code: 'pt-BR' } });
+    expect(readCustomLocale(dirs, 'es-mx')).toMatchObject({ ok: true, payload: { code: 'es-MX' } });
   });
 
   it('坏的用户同名文件不会覆盖有效的随包文件；没有随包时才标 invalid', () => {
     const bundledDir = dir('fallback-bundled');
     const userDir = dir('fallback-user');
-    writeJson(path.join(bundledDir, 'pt-BR.json'), validLocale('Português (Brasil)', 'Portuguese (Brazil)'));
-    fs.writeFileSync(path.join(userDir, 'pt-BR.json'), '{oops', 'utf8');
+    writeJson(path.join(bundledDir, 'es-MX.json'), validLocale('Español (México)', 'Spanish (Mexico)'));
+    fs.writeFileSync(path.join(userDir, 'es-MX.json'), '{oops', 'utf8');
     const list = listCustomLocales({ bundledDir, userDir });
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ code: 'pt-BR', source: 'bundled', valid: true, native: 'Português (Brasil)' });
-    expect(readCustomLocale({ bundledDir, userDir }, 'pt-BR')).toMatchObject({ ok: true, source: 'bundled' });
+    expect(list[0]).toMatchObject({ code: 'es-MX', source: 'bundled', valid: true, native: 'Español (México)' });
+    expect(readCustomLocale({ bundledDir, userDir }, 'es-MX')).toMatchObject({ ok: true, source: 'bundled' });
   });
 
   it('消息清洗：只留字符串叶子与对象，其它类型丢弃；config 非法形状忽略；坏 intl 回落 en；目录不存在返回空', () => {
@@ -117,7 +117,7 @@ describe('custom locale scanning', () => {
         common: { save: 'Guardar', count: 3, flag: true, nested: ['x'], deep: { ok: 'yes' } },
       },
       config: {
-        namespaces: { appearance: { label: 'Aparência', description: '' }, broken: { description: 'no label' }, invalid: 'nope' },
+        namespaces: { appearance: { label: 'Apariencia', description: '' }, broken: { description: 'no label' }, invalid: 'nope' },
         fields: { 'appearance.theme': { label: 'Tema', help: '  ' }, 'other.x': { help: 'no label' } },
       },
     });
@@ -130,18 +130,18 @@ describe('custom locale scanning', () => {
     expect(read.payload.htmlLang).toBe('xx-Test');
     expect(read.payload.messages).toEqual({ common: { save: 'Guardar', deep: { ok: 'yes' } } });
     expect(read.payload.config).toEqual({
-      namespaces: { appearance: { label: 'Aparência' } },
+      namespaces: { appearance: { label: 'Apariencia' } },
       fields: { 'appearance.theme': { label: 'Tema' } },
     });
 
     expect(listCustomLocales({ userDir: path.join(tmp, 'does-not-exist') })).toEqual([]);
-    expect(readCustomLocale({ userDir: path.join(tmp, 'does-not-exist') }, 'pt-BR')).toEqual({ ok: false, reason: 'not_found' });
+    expect(readCustomLocale({ userDir: path.join(tmp, 'does-not-exist') }, 'es-MX')).toEqual({ ok: false, reason: 'not_found' });
   });
 
   it('非法 code / 保留内置 code 一律拒绝（防路径穿越）', () => {
     const userDir = dir('codes');
-    writeJson(path.join(userDir, 'pt-BR.json'), validLocale('Português', 'Portuguese'));
-    for (const code of ['../pt-BR', '..', 'a/b', 'a.b', 'bad name', '', 'en', 'zh-cn', '.hidden']) {
+    writeJson(path.join(userDir, 'es-MX.json'), validLocale('Español', 'Spanish'));
+    for (const code of ['../es-MX', '..', 'a/b', 'a.b', 'bad name', '', 'en', 'zh-cn', '.hidden']) {
       expect(readCustomLocale({ userDir }, code), code).toEqual({ ok: false, reason: 'invalid_code' });
     }
     expect(readCustomLocale({ userDir }, 'fr')).toEqual({ ok: false, reason: 'invalid_code' });
@@ -163,27 +163,27 @@ describe('/api/v1/i18n/locales routes', () => {
   it('列表 + 详情：合并返回元数据与语言包；改文件后再次请求即生效', async () => {
     const bundledDir = dir('route-bundled');
     const userDir = dir('route-user');
-    writeJson(path.join(bundledDir, 'pt-BR.json'), validLocale('Português (Brasil)', 'Portuguese (Brazil)', { common: { save: 'Salvar' } }));
+    writeJson(path.join(bundledDir, 'es-MX.json'), validLocale('Español (México)', 'Spanish (Mexico)', { common: { save: 'Guardar' } }));
     const base = await listen({ bundledDir, userDir });
 
     const listed = await call(base, '/i18n/locales');
     expect(listed.status).toBe(200);
     expect(listed.code).toBe(0);
     expect(listed.data.locales).toEqual([
-      expect.objectContaining({ code: 'pt-BR', native: 'Português (Brasil)', english: 'Portuguese (Brazil)', source: 'bundled', valid: true, hasConfig: false }),
+      expect.objectContaining({ code: 'es-MX', native: 'Español (México)', english: 'Spanish (Mexico)', source: 'bundled', valid: true, hasConfig: false }),
     ]);
 
-    const detail = await call(base, '/i18n/locales/pt-BR');
+    const detail = await call(base, '/i18n/locales/es-MX');
     expect(detail.status).toBe(200);
-    expect(detail.data).toMatchObject({ code: 'pt-BR', native: 'Português (Brasil)', messages: { common: { save: 'Salvar' } } });
+    expect(detail.data).toMatchObject({ code: 'es-MX', native: 'Español (México)', messages: { common: { save: 'Guardar' } } });
     expect(detail.data.config).toBeUndefined();
 
     // 用户目录放同名文件覆盖随包；改完不重启直接再请求
-    writeJson(path.join(userDir, 'pt-BR.json'), validLocale('Português (BR)', 'Brazilian Portuguese', { common: { save: 'Salvar!' } }));
-    const overridden = await call(base, '/i18n/locales/pt-BR');
-    expect(overridden.data).toMatchObject({ native: 'Português (BR)', messages: { common: { save: 'Salvar!' } } });
+    writeJson(path.join(userDir, 'es-MX.json'), validLocale('Español (MX)', 'Mexican Spanish', { common: { save: 'Guardar!' } }));
+    const overridden = await call(base, '/i18n/locales/es-MX');
+    expect(overridden.data).toMatchObject({ native: 'Español (MX)', messages: { common: { save: 'Guardar!' } } });
     const listedAgain = await call(base, '/i18n/locales');
-    expect(listedAgain.data.locales[0]).toMatchObject({ source: 'user', native: 'Português (BR)' });
+    expect(listedAgain.data.locales[0]).toMatchObject({ source: 'user', native: 'Español (MX)' });
   });
 
   it('错误分支：非法 code 400、不存在 404、坏文件 400；缺目录清单为空不 500', async () => {

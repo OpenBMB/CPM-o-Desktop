@@ -1,7 +1,7 @@
 # Languages and translations
 
-CPM-o Desktop ships six built-in interface languages: Simplified Chinese (`zh-CN`), English (`en`),
-French (`fr`), Russian (`ru`), Japanese (`ja`) and Korean (`ko`). You can add more languages as JSON
+CPM-o Desktop ships seven built-in interface languages: Simplified Chinese (`zh-CN`), English (`en`),
+French (`fr`), Brazilian Portuguese (`pt-BR`), Russian (`ru`), Japanese (`ja`) and Korean (`ko`). You can add more languages as JSON
 packs without rebuilding the application or waiting for a new release.
 
 ## Where language packs live
@@ -16,7 +16,7 @@ bundled one):
 | Bundled directory (built / packaged app) | `apps/admin-web/dist/locales/<code>.json` (Vite copies the public directory at build time; desktop packages ship `admin-web/dist`). |
 
 - The file name (without `.json`) is the locale code. Codes must match `[A-Za-z0-9][A-Za-z0-9_-]*`
-  and may not reuse a built-in code (`zh-CN`, `en`, `fr`, `ru`, `ja`, `ko`).
+  and may not reuse a built-in code (`zh-CN`, `en`, `fr`, `pt-BR`, `ru`, `ja`, `ko`).
 - Each file may be at most 2 MB.
 - Files are read on every request: edit a file, refresh the page, and the change takes effect. No restart
   is needed.
@@ -29,22 +29,22 @@ bundled one):
 
 ```json
 {
-  "native": "Português (Brasil)",
-  "english": "Portuguese (Brazil)",
-  "htmlLang": "pt-BR",
-  "intl": "pt-BR",
+  "native": "Español (México)",
+  "english": "Spanish (Mexico)",
+  "htmlLang": "es-MX",
+  "intl": "es-MX",
   "messages": {
     "common": {
-      "save": "Salvar",
-      "savedVersion": "Salvo (versão v{0})"
+      "save": "Guardar",
+      "savedVersion": "Guardado (versión v{0})"
     }
   },
   "config": {
     "namespaces": {
-      "appearance": { "label": "Aparência", "description": "…" }
+      "appearance": { "label": "Apariencia", "description": "…" }
     },
     "fields": {
-      "appearance.theme": { "label": "Estilo da interface", "help": "…" }
+      "appearance.theme": { "label": "Estilo de la interfaz", "help": "…" }
     }
   }
 }
@@ -72,15 +72,15 @@ bundled one):
 From a source checkout (no extra dependencies needed; the script uses the workspace `tsx`):
 
 ```sh
-pnpm i18n:template en --out pt-BR.json
+pnpm i18n:template en --out es-MX.json
 ```
 
-- The positional language selects the built-in base template: `en` (default), `zh-CN`, `fr`, `ru`, `ja`
-  or `ko`.
+- The positional language selects the built-in base template: `en` (default), `zh-CN`, `fr`, `pt-BR`, `ru`,
+  `ja` or `ko`.
 - Without `--out`, the JSON is printed to stdout.
 - `--no-config` omits the optional `config` block.
 - The generated file is already valid: edit `native` / `english` (and `htmlLang` / `intl` if needed),
-  translate the strings, keep the `{0}` placeholders, save it as `<code>.json` (for example `pt-BR.json`)
+  translate the strings, keep the `{0}` placeholders, save it as `<code>.json` (for example `es-MX.json`)
   and copy it to `~/.cpm-harness/locales/`. To ship it with the app, put it in
   `apps/admin-web/public/locales/`.
 
@@ -88,16 +88,18 @@ pnpm i18n:template en --out pt-BR.json
 
 - A valid pack appears in the language menu (Language switcher in onboarding and Settings › Appearance ›
   Language) under its `native` name. Select it directly, or open the app with `?lang=<code>` (for example
-  `?lang=pt-BR`); the preference is stored in `localStorage` (`cpm-admin.locale`).
+  `?lang=es-MX`); the preference is stored in `localStorage` (`cpm-admin.locale`).
 - With **Follow system** (the default), the interface inspects `navigator.languages` (the system
   language list in the desktop app) in order. For each tag it tries:
-  1. exact custom locale match, case-insensitive (`pt-BR` matches `pt-BR` / `pt-br` / `pt_BR`);
-  2. custom locale with the same primary language subtag (`pt-PT` or plain `pt` selects a `pt-*`
-     custom pack such as `pt-BR` when one is installed);
-  3. built-in languages (`zh-*` → `zh-CN`, `en`, `fr`, `ru`, `ja`, `ko`);
-  4. if nothing matches, English.
+  1. exact custom locale match, case-insensitive (`es-MX` matches `es-MX` / `es-mx` / `es_MX`);
+  2. exact built-in code, case-insensitive (a `pt-BR` system keeps the built-in `pt-BR` when a `pt-PT`
+     pack is installed);
+  3. custom locale with the same primary language subtag (`es-ES` or plain `es` selects an `es-*`
+     custom pack such as `es-MX` when one is installed);
+  4. built-in languages (`zh-*` → `zh-CN`, `en`, `fr`, `pt-*` → `pt-BR`, `ru`, `ja`, `ko`);
+  5. if nothing matches, English.
 - Language packs load asynchronously after startup. If loading a pack changes the result (for example
-  the system is `pt-PT` and `pt-BR` was not available during the first frame), the interface switches
+  the system is `es-ES` and `es-MX` was not available during the first frame), the interface switches
   automatically and updates `<html lang>`, antd's locale and all texts. If there are no custom packs,
   behavior is identical to earlier releases.
 
@@ -123,7 +125,7 @@ pnpm i18n:template en --out pt-BR.json
 
 ## Bundled example
 
-To include a language out of the box (for example Brazilian Portuguese), put `pt-BR.json` in
+To include a language out of the box (for example Mexican Spanish), put `es-MX.json` in
 `apps/admin-web/public/locales/` in both the source tree and the exported public tree. It is then copied
 into `apps/admin-web/dist/locales/` by the web build, appears in the language menu immediately, and is
-selected automatically on systems whose language list matches `pt-BR` / `pt-*`.
+selected automatically on systems whose language list matches `es-MX` / `es-*`.
