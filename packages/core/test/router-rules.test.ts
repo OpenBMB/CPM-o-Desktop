@@ -50,6 +50,30 @@ describe('规则引擎 · 各类说法', () => {
     expect(judge('不用看评分', [FOOD]).decision.route).not.toBe('cancel');
   });
 
+  it.each(['成都的机票不用查了', '机票都不用查了', '首都机场的机票取消吧'])('「%s」只取消点名的任务', (message) => {
+    const flight = { ...FLIGHT, request: '查一下从首都机场去成都的机票' };
+    const verdict = judge(message, [flight, WEATHER]);
+    expect(verdict.decision).toEqual({ route: 'cancel', taskId: FLIGHT.id });
+  });
+
+  it.each([
+    '两个任务都不要停下来', '都不要取消', '别取消机票', '别把机票取消了', '不用取消所有任务', '不要把任务都停了',
+    '算了，别取消机票', '算了，别取消，你来直接做', '都不要停下来，先放一放', '任务都取消了吗？', '为什么都停了', '帮我取消所有的订单',
+  ])('「%s」不触发任务取消', (message) => {
+    expect(judge(message, [FLIGHT, WEATHER]).decision.route).not.toBe('cancel');
+  });
+
+  it.each([
+    '全部取消吧', '把任务都停了', '所有的任务都取消', '都不用查了', '都别查了', '请帮我取消所有后台任务',
+    '算了，全部取消吧', '所有任务都先暂停', '都先停一下', '先停下所有任务', '现在把所有任务都取消',
+  ])('「%s」明确要求全停', (message) => {
+    expect(judge(message, [FLIGHT, WEATHER])).toMatchObject({ decision: { route: 'cancel', cancelAll: true } });
+  });
+
+  it.each(['成都的机票取消，天气继续查', '全部取消，天气除外', '把这个任务全部取消'])('「%s」不能扩大为全部任务', (message) => {
+    expect(judge(message, [FLIGHT, WEATHER]).decision).not.toHaveProperty('cancelAll');
+  });
+
   it('取消：多个任务又没点名时按最近对话挑目标，但把握度压到门槛以下（破坏性动作交给模型确认）', () => {
     const verdict = judge('那个取消吧', [WEATHER, STOCK], { recent: RECENT_STOCK_LAST });
     expect(verdict.decision).toEqual({ route: 'cancel', taskId: STOCK.id });

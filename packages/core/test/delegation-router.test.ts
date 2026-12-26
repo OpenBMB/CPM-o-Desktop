@@ -154,6 +154,17 @@ describe('判定层（纯函数）', () => {
     expect(parseRouterOutput('{"route":"answer"}', { ...INPUT, prompt: undefined })).toBeUndefined();
   });
 
+  it('只有明确要求全停且模型未指定任务时才取消全部，缺 id 本身不足以全停', () => {
+    const input = { ...INPUT, message: '全部取消吧' };
+    const cancel = json({ route: 'cancel' });
+    expect(parseRouterOutput(cancel, input)?.decision).toMatchObject({ route: 'cancel', cancelAll: true });
+    expect(parseRouterOutput(cancel, { ...input, message: '取消吧' })?.decision).toEqual({ route: 'cancel', taskId: 'task_flight' });
+    expect(parseRouterOutput(cancel, { ...input, message: '天气都不用查了' })?.decision).toEqual({ route: 'cancel', taskId: 'task_weather' });
+    // 即使模型点名的就是规则选的最新任务，也只执行单项取消。
+    const named = { route: 'cancel', taskId: 'task_flight' };
+    expect(parseRouterOutput(json(named), input)?.decision).toEqual(named);
+  });
+
   it('判定请求：静态规则整段在 system（跨调用不变），任务列表/提问/对话/新消息全在 user', () => {
     const [system, user] = buildRouterMessages(INPUT);
     expect(system).toEqual({ role: 'system', content: ROUTER_SYSTEM_PROMPT });

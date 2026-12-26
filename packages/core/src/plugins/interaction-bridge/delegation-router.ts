@@ -28,7 +28,7 @@ export type RouteDecision =
   | { route: 'append'; taskId: string }
   | { route: 'new' }
   | { route: 'answer'; promptId: string; taskId: string }
-  | { route: 'cancel'; taskId: string }
+  | { route: 'cancel'; taskId: string; cancelAll?: true }
   | { route: 'query'; taskId: string };
 
 export type RouteKind = RouteDecision['route'];
@@ -280,9 +280,14 @@ function extractObject(text: string): unknown {
 
 /**
  * 解析并校验模型输出：route 合法、id 必须来自给定列表（编出来的 id 一律作废）。
- * append/cancel/query 缺 taskId 时取最新任务；answer 只认队首提问。不合法回 undefined（调用方回落）。
+ * 模型点名的 cancel 只停该任务。缺 taskId 时，cancel 优先沿用原话的取消范围，否则与 append/query 一样取最新任务。
+ * answer 只认队首提问。不合法回 undefined（调用方回落）。
  */
-export function parseRouterOutput(text: string, input: RouterInput): Pick<RouteVerdict, 'decision' | 'via' | 'reason'> | undefined {
+export function parseRouterOutput(
+  text: string,
+  input: RouterInput,
+  rules = judgeByRules(input),
+): Pick<RouteVerdict, 'decision' | 'via' | 'reason'> | undefined {
   const parsed = routerOutputSchema.safeParse(extractObject(text));
   if (!parsed.success) return undefined;
   const { route, taskId, promptId } = parsed.data;
@@ -293,6 +298,9 @@ export function parseRouterOutput(text: string, input: RouterInput): Pick<RouteV
     if (prompt === undefined || (promptId !== undefined && promptId !== prompt.id)) return undefined;
     if (!input.tasks.some((task) => task.id === prompt.taskId)) return undefined;
     return { decision: { route, promptId: prompt.id, taskId: prompt.taskId }, via: 'llm', reason };
+  }
+  if (route === 'cancel' && taskId === undefined && rules.decision.route === 'cancel') {
+    return { decision: rules.decision, via: 'llm', reason };
   }
   const target = taskId !== undefined ? input.tasks.find((task) => task.id === taskId) : input.tasks.at(-1);
   if (target === undefined) return undefined;
@@ -313,7 +321,7 @@ export async function decideRoute(
   const ready = syncFrom(rules, mode, complete !== undefined);
   if (ready !== undefined || complete === undefined) return ready ?? fallbackFrom(rules, '判定模型不可用', mode);
   try {
-    const parsed = parseRouterOutput(await complete(buildRouterMessages(input, systemPrompt)), input);
+    const parsed = parseRouterOutput(await complete(buildRouterMessages(input, systemPrompt)), input, rules);
     return parsed !== undefined ? { ...parsed, rules, mode } : fallbackFrom(rules, '判定输出不合法', mode);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

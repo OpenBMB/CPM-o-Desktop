@@ -172,7 +172,7 @@ describe('路由规则：取消全部 / 取消后接续', () => {
   const PAGE: RouterTask = { id: 'task_page', request: '帮我写个抽奖页面', appends: [], status: '第1轮，正在交给子智能体处理' };
   it('「取消所有的任务」→ cancel + cancelAll，把握够', () => {
     const verdict = judgeByRules({ tasks: [WEATHER, PAGE], recent: [], message: '取消所有的任务呗。' });
-    expect(verdict).toMatchObject({ decision: { route: 'cancel' }, rule: 'cancel', cancelAll: true });
+    expect(verdict).toMatchObject({ decision: { route: 'cancel', cancelAll: true }, rule: 'cancel' });
     expect(verdict.confidence).toBeGreaterThanOrEqual(RULE_CONFIDENT);
     expect(verdict.followUp).toBeUndefined();
   });
@@ -181,13 +181,13 @@ describe('路由规则：取消全部 / 取消后接续', () => {
       const verdict = judgeByRules({ tasks: [PAGE], recent: [], message });
       expect(verdict, message).toMatchObject({ decision: { route: 'cancel', taskId: PAGE.id }, rule: 'cancel', followUp: message.trim() });
       expect(verdict.confidence, message).toBeGreaterThanOrEqual(RULE_CONFIDENT);
-      expect(verdict.cancelAll, message).toBeUndefined();
+      expect(verdict.decision, message).not.toHaveProperty('cancelAll');
     }
   });
   it('普通取消短句两项都不带', () => {
     const verdict = judgeByRules({ tasks: [WEATHER], recent: [], message: '算了不用查了' });
     expect(verdict.decision).toEqual({ route: 'cancel', taskId: WEATHER.id });
-    expect(verdict.cancelAll).toBeUndefined();
+    expect(verdict.decision).not.toHaveProperty('cancelAll');
     expect(verdict.followUp).toBeUndefined();
   });
 });

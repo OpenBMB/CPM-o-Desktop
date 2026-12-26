@@ -18,7 +18,7 @@ import {
 } from '../src/plugins/interaction-bridge/delegation-actions';
 import { PROGRESS_QUESTION_WINDOW_MS } from '../src/plugins/interaction-bridge/progress-question';
 import type { LlmMessage } from '../src/plugins/brain';
-import { RouterStub, askRound, cleanupHarnesses, createHarness, toolRound, type Harness } from './delegation-harness';
+import { RouterStub, askRound, cleanupHarnesses, createHarness, expectEachClosedOnce, toolRound, type Harness } from './delegation-harness';
 
 afterEach(async () => {
   vi.useRealTimers();
@@ -160,6 +160,29 @@ describe('前台委派动作 · 整栈', () => {
     expect(all).toMatchObject({ action: 'cancel', detail: 'all', count: 2 });
     expect([...(all.delegationIds ?? [])].sort()).toEqual(ids);
     expect(router.requests).toHaveLength(1); // 「全部取消」规则有把握，不问模型
+  });
+
+  it.each([
+    ['hybrid', '成都的机票不用查了'],
+    ['rules', '机票都不用查了'],
+    ['llm', '全部取消吧'], // 模型点名一个任务，与规则的全停判定冲突
+    ['llm', '成都的机票不用查了'], // 模型输出不合法，回落规则
+  ])('%s 模式下「%s」按最终判定只取消机票', async (mode, message) => {
+    const router = new RouterStub((messages) => {
+      if (said(messages) !== message) return json({ route: 'new' });
+      return message === '全部取消吧' ? json({ route: 'cancel', taskId: taskIdOf(messages, '机票') }) : 'invalid';
+    });
+    const h = await createHarness({ router, routerConfig: { mode } });
+    h.delegate('a', { message: '帮我查去成都的机票' });
+    const flight = (await waitAction(h, 'a')).delegationId!;
+    h.delegate('b', { message: '另外帮我查一下北京的天气' });
+    const weather = (await waitAction(h, 'b')).delegationId!;
+
+    h.delegate('stop', { message });
+    expect(await waitAction(h, 'stop')).toMatchObject({ action: 'cancel', delegationIds: [flight], count: 1 });
+    await vi.waitFor(() => expect(h.ctx.brain.observe(flight)?.status).toBe('cancelled'));
+    expect(h.ctx.brain.activeTasks(h.sessionId).map((task) => task.id)).toEqual([weather]);
+    expectEachClosedOnce(h, ['a', 'stop']);
   });
 
   it('口头回答后台提问 → answer（点名提问所属任务）；「回答：」状态帧照旧', async () => {

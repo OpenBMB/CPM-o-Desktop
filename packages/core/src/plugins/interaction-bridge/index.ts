@@ -5018,11 +5018,11 @@ class CoreInteractionDuplex implements InteractionDuplex {
         outcome = this.routeAnswer(job, decision.promptId, decision.taskId);
         break;
       case 'cancel':
-        // cancelAll / followUp 只有规则引擎看得出（模型判定不出这两个附加项）；rules 每次都先跑，判成 cancel 时附带
+        // 取消范围只取最终判定，不能把规则的「全部」套到模型点名的单个任务上。接续要求仍从原话提取。
         outcome = this.routeCancel(
           job,
           decision.taskId,
-          verdict.rules.decision.route === 'cancel' ? verdict.rules.cancelAll : undefined,
+          decision.cancelAll,
           verdict.rules.decision.route === 'cancel' ? verdict.rules.followUp : undefined,
         );
         break;
