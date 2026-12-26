@@ -1182,14 +1182,17 @@ export const useInteractionSessionStore = create<InteractionSessionState>()((set
     if (target !== undefined) {
       try {
         await next.start(target);
+        if (uplink !== next) return;
         noteMicActive(next, true);
         set({ micFallbackLabel: null });
         return;
       } catch (cause) {
+        if (uplink !== next) return;
         if (!shouldFallBackToDefault(cause)) throw cause;
       }
     }
     await next.start(undefined);
+    if (uplink !== next) return;
     noteMicActive(next, false);
     const fellBack = get().micDeviceId !== undefined && (missing || target !== undefined);
     set({ micFallbackLabel: fellBack ? chosenLabel : null });
@@ -1394,7 +1397,7 @@ export const useInteractionSessionStore = create<InteractionSessionState>()((set
     awaitingHydrate: false,
 
     async connect(options) {
-      if (ws !== null) return;
+      if (get().status !== 'idle') return;
       lastConnectOptions = options;
       seq = 0;
       frameClock.reset();
@@ -1419,13 +1422,16 @@ export const useInteractionSessionStore = create<InteractionSessionState>()((set
       const prerollRead = readPlaybackPrerollConfig();
       // 软件回声消除控制器先建好：采集块的 onChunk 包装与播放的参考抽头都指向它（active 稍后按偏好 + 风险判定）
       echo = new EchoController();
+      // 建 WS 前就可能挂断或重连，按本次上行管线识别过期的授权、配置和错误。
+      const capture = createUplink();
+      uplink = capture;
       try {
         // 先拿麦克风（授权失败就不建 WS，错误一次说清）；选了设备就用它，不在 / 打不开时退回系统默认并提示
-        const capture = createUplink();
-        uplink = capture;
         await startUplink(capture);
+        if (uplink !== capture) return;
         clearMicTrouble();
         const prerollSec = await settlePlaybackPrerollSec(prerollRead);
+        if (uplink !== capture) return;
         player = new PcmPlayer(
           undefined,
           () => {
@@ -1484,9 +1490,11 @@ export const useInteractionSessionStore = create<InteractionSessionState>()((set
           if (ws === socket) teardown();
         };
         socket.onerror = () => {
+          if (ws !== socket) return;
           set({ error: '会话接入连接失败——确认 admin-server 已启动（默认端口 46300）后重试' });
         };
       } catch (cause) {
+        if (uplink !== capture) return;
         // 会话没建起来（多为麦克风授权失败）——保留本地视频采集，重试不用重开摄像头
         preserveVideoOnTeardown = true;
         try {

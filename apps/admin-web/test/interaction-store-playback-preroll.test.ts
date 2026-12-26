@@ -36,7 +36,7 @@ vi.mock('../src/utils/audio', async (importOriginal) => {
   return {
     ...actual,
     sinkSelectionSupported: () => false,
-    createMicCapture: async () => ({ readLevel: () => 0, setPaused: () => undefined, close: () => undefined, label: '', deviceId: undefined }),
+    createMicCapture: vi.fn(async () => ({ readLevel: () => 0, setPaused: () => undefined, close: () => undefined, label: '', deviceId: undefined })),
     PcmPlayer: RecordingPlayer,
   };
 });
@@ -115,6 +115,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  vi.mocked(audio.createMicCapture).mockClear();
   fake.players.length = 0;
   fake.config = { mode: 'ok', enabled: true, ms: 500 };
   fake.configRequests = 0;
@@ -124,6 +125,7 @@ beforeEach(() => {
 
 afterEach(() => {
   store.getState().disconnect();
+  store.setState({ micDeviceId: undefined });
   vi.useRealTimers();
 });
 
@@ -143,6 +145,50 @@ function expectSessionOpened(): PlayerRecord {
   expect(fake.players).toHaveLength(1);
   return fake.players[0]!;
 }
+
+describe('连接中挂断', () => {
+  it.each([undefined, 'usb'])('旧麦克风授权迟到：释放旧采集，不覆盖新会话（设备 %s）', async (deviceId) => {
+    store.setState({ micDeviceId: deviceId });
+    let grant!: () => void;
+    const close = vi.fn();
+    vi.mocked(audio.createMicCapture).mockReturnValueOnce(new Promise((resolve) => {
+      grant = () => resolve({ readLevel: () => 0, setPaused: () => undefined, close, label: 'old mic', deviceId });
+    }));
+    const pending = connect();
+    store.getState().disconnect();
+    await connect();
+    const current = store.getState().micActive;
+    expect(current).not.toBeNull();
+    grant();
+    await pending;
+    expect(close).toHaveBeenCalledOnce();
+    expect(store.getState().micActive).toBe(current);
+    expectSessionOpened();
+  });
+
+  it('指定麦克风在挂断后才报错：不再申请系统默认设备', async () => {
+    store.setState({ micDeviceId: 'usb' });
+    vi.mocked(audio.createMicCapture).mockRejectedValueOnce(new DOMException('missing', 'NotFoundError'));
+    const pending = connect();
+    store.getState().disconnect();
+    await pending;
+    expect(audio.createMicCapture).toHaveBeenCalledOnce();
+    expect(store.getState().error).toBeNull();
+  });
+
+  it('麦克风已打开、仍在等开播垫量：超时后也不再建立会话', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fake.config.mode = 'hang';
+    const pending = connect();
+    await vi.advanceTimersByTimeAsync(preroll.PLAYBACK_PREROLL_CONFIG_WAIT_MS - 1);
+    expect(store.getState().micActive).not.toBeNull();
+    store.getState().disconnect();
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(fake.players).toHaveLength(0);
+    expect(FakeSocket.created).toBe(0);
+  });
+});
 
 describe('开播垫量：设置值传进播放器', () => {
   it('开着 + 800ms：播放器按 0.8s 垫；读的是 [config, interaction] 缓存（与设置页 useConfig 同一份）', async () => {

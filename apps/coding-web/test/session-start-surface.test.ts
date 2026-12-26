@@ -41,6 +41,7 @@ vi.mock('../src/api/http', async (importOriginal) => ({
 }));
 
 import { sessionStartOptions, useInteractionSessionStore } from '../src/store/interactionSession';
+import { createMicCapture } from '../src/utils/audio';
 
 const ENV = { timezone: 'Asia/Shanghai', locale: 'zh-CN', utcOffsetMinutes: 480 };
 
@@ -95,6 +96,43 @@ describe('store：connect / reconnect 发出的 session.start', () => {
   });
   afterEach(() => {
     useInteractionSessionStore.getState().disconnect();
+  });
+
+  it('等待麦克风时重复 connect 只开一路采集和连接', async () => {
+    const { connect } = useInteractionSessionStore.getState();
+    const options = { muteOnConnect: false, video: false };
+    vi.mocked(createMicCapture).mockClear();
+    await Promise.all([connect(options), connect(options)]);
+    expect(createMicCapture).toHaveBeenCalledOnce();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('上次麦克风授权迟到的拒绝不会拆掉重连后的会话', async () => {
+    let deny!: () => void;
+    vi.mocked(createMicCapture).mockReturnValueOnce(new Promise<never>((_, reject) => {
+      deny = () => reject(new DOMException('denied', 'NotAllowedError'));
+    }));
+    const { connect, reconnect } = useInteractionSessionStore.getState();
+    const pending = connect({ muteOnConnect: false, video: false });
+    await reconnect({ muteOnConnect: true, video: false });
+    const current = FakeWebSocket.instances[0]!;
+    current.accept();
+    deny();
+    await pending;
+    expect(current.readyState).toBe(FakeWebSocket.OPEN);
+    expect(useInteractionSessionStore.getState()).toMatchObject({ status: 'connected', error: null, micTrouble: null });
+  });
+
+  it('关闭正在握手的连接时，旧连接的错误不影响新会话', async () => {
+    const { connect, reconnect } = useInteractionSessionStore.getState();
+    const options = { muteOnConnect: false, video: false };
+    await connect(options);
+    const first = FakeWebSocket.instances[0]!;
+    await reconnect(options);
+    FakeWebSocket.instances[1]!.accept();
+    first.onerror?.();
+    first.onclose?.();
+    expect(useInteractionSessionStore.getState()).toMatchObject({ status: 'connected', error: null });
   });
 
   it('connect 与「重试」式 reconnect 都带 surface=coding', async () => {
