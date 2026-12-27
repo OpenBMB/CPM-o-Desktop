@@ -92,6 +92,8 @@ async function createHarness(
     asr?: asrPlugin.AsrPluginConfig;
     /** session.start 的会话级视频意图（undefined=不携带，回落配置）。 */
     video?: boolean;
+    visualProfile?: 'balanced' | 'detail';
+    beforePlanFrame?: string;
     /** o5-adapter.mediaMode 配置值（意图优先级测试用）。 */
     configMediaMode?: 'audio' | 'video';
     /** 是否给前台模型暴露 calculate。未指定时使用配置默认值。 */
@@ -197,6 +199,7 @@ async function createHarness(
     options: {
       muteOnConnect: false,
       ...(options.video !== undefined ? { video: options.video } : {}),
+      ...(options.visualProfile ? { visualProfile: options.visualProfile } : {}),
       ...(options.timezone !== undefined ? { timezone: options.timezone } : {}),
       ...(options.locale !== undefined ? { locale: options.locale } : {}),
       ...(options.utcOffsetMinutes !== undefined ? { utcOffsetMinutes: options.utcOffsetMinutes } : {}),
@@ -207,6 +210,12 @@ async function createHarness(
   });
   await tick();
   await tick();
+  if (options.beforePlanFrame) {
+    duplex.handleClientMessage({ type: 'video.frame', jpeg: options.beforePlanFrame, source: 'camera' });
+  }
+  if (options.visualProfile && options.video) {
+    await waitFor(() => lastState(messages)?.active === true);
+  }
   // resetTransport 在 session.start 内重建了 ws，此处再挂上行观测
   ctx.o5.ws.onOutbound((event) => outbound.push(event));
   return { ctx, messages, outbound, duplex };
@@ -922,6 +931,38 @@ describe('interaction-bridge', () => {
     // 视频旁路：JPEG 原样（base64 解码后）到达人脸引擎
     expect(faceEngine.fedJpegs.length).toBe(1);
     expect(faceEngine.fedJpegs[0]?.[0]).toBe(0x01);
+  });
+
+  it.each([
+    ['balanced', 960, 540],
+    ['detail', 1280, 720],
+  ] as const)('locks the %s canvas even when audio arrives first', async (visualProfile, width, height) => {
+    const { ctx, messages, duplex } = await createHarness({
+      dialect: 'semantic-v5',
+      video: true,
+      visualProfile,
+      beforePlanFrame: visualProfile === 'detail' ? Buffer.from('early frame').toString('base64') : undefined,
+    });
+    expect(lastState(messages)?.visualPlan).toEqual({ width, height });
+    const framed: Array<string[] | undefined> = [];
+    ctx.o5.onUnitFramed((unit) => framed.push(unit.input.video_frames));
+    duplex.handleClientMessage({ type: 'audio.chunk', pcm16: silenceChunk(), seq: 0 });
+    await waitFor(() => framed.length === 1);
+    const { default: sharp } = await import('sharp');
+    const img = sharp(Buffer.from(framed[0]![0]!, 'base64'));
+    expect(await img.metadata()).toMatchObject({ width, height });
+    expect((await img.stats()).channels.every((c) => c.max === 0)).toBe(true);
+    const jpeg = (await sharp({ create: { width, height, channels: 3, background: 'white' } }).jpeg().toBuffer()).toString('base64');
+    duplex.handleClientMessage({ type: 'video.frame', jpeg, source: 'screen' });
+    duplex.handleClientMessage({ type: 'audio.chunk', pcm16: silenceChunk(), seq: 1 });
+    await waitFor(() => framed.length === 2);
+    expect(framed[1]).toEqual([jpeg]);
+  });
+
+  it('ignores a canvas preference in an audio-only session', async () => {
+    const { messages } = await createHarness({ video: false, visualProfile: 'detail' });
+    expect(lastState(messages)?.mediaMode).toBe('audio');
+    expect(lastState(messages)?.visualPlan).toBeUndefined();
   });
 
   it('video 意图透传：session.start video:true → 会话级 mediaMode=video、URL 带 ?mode=omni、unit 附最后一帧', async () => {

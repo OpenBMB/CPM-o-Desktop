@@ -1697,6 +1697,7 @@ class CoreInteractionDuplex implements InteractionDuplex {
   /** 上一次戳出的 force_listen 尚未被 unit 消费（消费后才起下一次计时，避免连续计时叠成一次）。 */
   private speakNudgeAwaitingUnit = false;
   private lastVideoFrame: string | undefined;
+  private visualPlan: { width: number; height: number } | undefined;
   /** lastVideoFrame 到达 core 的时刻与来源（video_frame_age_ms 指标：切点时这一帧已经旧了多久）。跨代保留，与 lastVideoFrame 同口径。 */
   private lastVideoFrameAt: number | undefined;
   private lastVideoFrameSource: string | undefined;
@@ -2345,6 +2346,21 @@ class CoreInteractionDuplex implements InteractionDuplex {
     // 下一个会话已重建的连接不受影响。
     const transport = adapter.ws;
     try {
+      // Size the first placeholder before the voice transport can consume audio.
+      // This is local to the session; do not send profile names to a provider.
+      if (options.visualProfile && options.video && options.surface !== 'cua' && this.mediaMode === 'video') {
+        const plan = options.visualProfile === 'detail'
+          ? { width: 1280, height: 720 }
+          : { width: 960, height: 540 };
+        const { default: sharp } = await import('sharp');
+        const blank = await sharp({ create: { ...plan, channels: 3, background: 'black' } }).jpeg().toBuffer();
+        if (this.stopping) return;
+        this.visualPlan = plan;
+        // Discard any pre-handshake frame captured before the plan was known.
+        this.lastVideoFrame = blank.toString('base64');
+        this.lastVideoFrameAt = undefined;
+        this.lastVideoFrameSource = undefined;
+      }
       await this.center.connectBackend(adapter);
       if (this.stopping) {
         transport.close();
@@ -6939,6 +6955,7 @@ class CoreInteractionDuplex implements InteractionDuplex {
         return traceId !== undefined ? { traceId } : {};
       })(),
       ...(this.mediaMode !== undefined ? { mediaMode: this.mediaMode } : {}),
+      ...(this.visualPlan && this.mediaMode === 'video' ? { visualPlan: this.visualPlan } : {}),
       fcEnabled: this.fcEnabled,
       switching: this.handoff !== undefined,
       modelGeneration: this.modelGeneration,

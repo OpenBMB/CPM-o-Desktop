@@ -111,3 +111,17 @@ describe('store：connect / reconnect 发出的 session.start', () => {
     expect(sessionStartOf(second).options.surface).toBe('coding');
   });
 });
+
+describe('session canvas preferences', () => {
+  it('keeps visual profiles opt-in and scoped to video calls', () => {
+    const plain = { muteOnConnect: false, video: true };
+    const options = sessionStartOptions({ ...plain, visualProfile: 'detail' }, ENV);
+    const parsed = interactionClientMessageSchema.parse({ type: 'session.start', options });
+    expect(parsed).toMatchObject({ options: { visualProfile: 'detail' } });
+    expect(sessionStartOptions(plain, ENV)).not.toHaveProperty('visualProfile');
+    expect(sessionStartOptions({ ...plain, video: false, visualProfile: 'detail' }, ENV)).not.toHaveProperty('visualProfile');
+    expect(interactionClientMessageSchema.safeParse({
+      type: 'session.start', options: { ...options, visualProfile: 'unsupported' },
+    }).success).toBe(false);
+  });
+});
