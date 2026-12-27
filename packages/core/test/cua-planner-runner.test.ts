@@ -3,6 +3,7 @@
  * 多工具规划流（假 SSE）、执行器（假辅助进程 + 假模型）、覆盖层事件。
  * 不起辅助进程、不连真模型。
  */
+import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Context } from 'cordis';
 import { RELEASE_PROFILE, type CuaEvent, type CuaOverlayEvent } from '@cpmo/protocol';
@@ -11,7 +12,8 @@ import { AgentBusService } from '../src/services/agent-bus';
 import { SqliteService } from '../src/services/sqlite';
 import * as configCenterPlugin from '../src/plugins/config-center';
 import * as cuaPlugin from '../src/plugins/cua';
-import { textSimilarity } from '../src/plugins/cua/audio-session';
+import type { CuaAsrWorkerData, CuaAsrWorkerEvent } from '../src/plugins/cua/asr-worker';
+import { CuaAsrAudioSession, textSimilarity } from '../src/plugins/cua/audio-session';
 import { CuaConversation, type CuaTurn } from '../src/plugins/cua/conversation';
 import { lineVerb, parseLine } from '../src/plugins/cua/commands';
 import { DrawBudget, asksForSecret, parseDrawLine, stripLinks, toFrame, gridToPx } from '../src/plugins/cua/draw';
@@ -595,6 +597,85 @@ describe('CuaRunner（指令操作）', () => {
     await h.runner.run({ commandId: 'c', route: 'asr', command: 'x', emit: (e) => h.events.push(e) });
     expect(h.requests[0]).toEqual({ op: 'app.open', args: { name: 'Google Chrome' } });
     expect(h.requests[1]).toEqual({ op: 'url.open', args: { url: 'https://example.com' } });
+  });
+});
+
+describe('CuaAsrAudioSession 提前规划', () => {
+  async function replay(partial: string, final: string, early?: string) {
+    const events: CuaAsrWorkerEvent[] = [
+      { type: 'ready' },
+      { type: 'speech_start' },
+      { type: 'partial', text: partial, stable: true },
+    ];
+    if (early !== undefined) events.push({ type: 'early', text: early, asrMs: 1 });
+    events.push({ type: 'endpoint', text: final, asrMs: 2, quietMs: 300, speechMs: 700, reusedEarly: early === final });
+
+    // 让假模型回写各自的转写文本，直接检查执行器收到的内容。
+    const h = runnerHarness([partial, early ?? final].map((value) => ({
+      calls: [{ name: 'act', args: { lines: [`type "${value.trim()}"`, 'done "完成"'] } }],
+    })));
+    let session: CuaAsrAudioSession | undefined;
+    try {
+      const done = await new Promise<CuaEvent>((resolve, reject) => {
+        session = new CuaAsrAudioSession({
+          workerScript: path.resolve(__dirname, 'fixtures/fake-cua-asr-worker.cjs'),
+          workerData: events as unknown as CuaAsrWorkerData,
+          runner: h.runner,
+          speculative: () => true,
+          observe: async () => screenOf(SHOT_A),
+          emit: (event) => {
+            h.events.push(event);
+            if (event.kind === 'error') reject(new Error(event.message));
+            if (event.kind === 'done') resolve(event);
+          },
+        });
+      });
+      expect(done.ok).toBe(true);
+      expect(h.events.find((e) => e.kind === 'command')?.text).toBe(final);
+      expect(JSON.stringify(h.plannerCalls[0]?.messages)).toContain(partial);
+      const typed = h.requests.filter((r) => r.op === 'key.type').map((r) => r.args.text);
+      return { hit: done.timing?.speculativeHit, typed, calls: h.plannerCalls };
+    } finally {
+      session?.close();
+    }
+  }
+
+  it.each([
+    ['请输入订单编号123456', '请输入订单编号123457'],
+    ['请输入订单编号一二三四五六', '请输入订单编号一二三四五七'],
+    ['请点击页面上的提交按钮', '请勿点击页面上的提交按钮'],
+    ['请在金额栏输入1.23', '请在金额栏输入123'],
+    ['请输入文件名 A B', '请输入文件名 AB'],
+  ])('定稿改字后按新指令重新规划：%s → %s', async (partial, final) => {
+    const { hit, typed, calls } = await replay(partial, final);
+    expect(typed).toEqual([final]);
+    expect(hit).toBe(false);
+    expect(calls).toHaveLength(2);
+    expect(JSON.stringify(calls[1]?.messages)).toContain(final);
+  });
+
+  it.each(['请输入订单编号123456', ' 请输入订单编号123456 '])('定稿相同（忽略首尾空白）则直接使用提前规划：%s', async (partial) => {
+    const final = '请输入订单编号123456';
+    const { hit, typed, calls } = await replay(partial, final);
+    expect(hit).toBe(true);
+    expect(typed).toEqual([final]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('提前定稿修正了数字时直接使用正确的计划', async () => {
+    const final = '请输入订单编号123457';
+    const { hit, typed, calls } = await replay('请输入订单编号123456', final, final);
+    expect(hit).toBe(true);
+    expect(typed).toEqual([final]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('跳过更近但改了数字的提前定稿，保留匹配的中途稿', async () => {
+    const final = '请输入订单编号123456';
+    const { hit, typed, calls } = await replay(final, final, '请输入订单编号123457');
+    expect(hit).toBe(true);
+    expect(typed).toEqual([final]);
+    expect(calls).toHaveLength(2);
   });
 });
 

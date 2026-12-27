@@ -264,7 +264,7 @@ export const cuaConfigSpec = defineConfigSpec({
     prerollMs: { label: '前置缓冲（ms）', help: '开口前保留的音频，防吃掉第一个字（asr 入口）。', tier: 'advanced' },
     stableMs: { label: '中途稿稳定时长（ms）', help: '中途稿多久没变就拿去投机规划（asr 入口）。', tier: 'advanced' },
     earlyMs: { label: '提前定稿静音（ms）', help: '尾部静音达到这个时长就先定稿并提前规划，断句确认后直接用（asr 入口）；0＝不提前。', tier: 'advanced' },
-    speculative: { label: '边说边规划', help: '说话过程中就用中途稿提前请求指令模型；定稿相似度 ≥85% 时直接用这份规划（asr 入口）。LivePilot 在长句中提醒 MiniCPM-o 5.5 及时委派听全的第一步和后续步骤，不启用独立语音转写。', tier: 'advanced' },
+    speculative: { label: '边说边规划', help: '使用 ASR 时，说话过程中就用中途稿提前规划；忽略首尾空白后仅在定稿与中途稿完全一致时复用规划，否则按定稿重新规划。LivePilot 在长句中提醒 MiniCPM-o 5.5 及时委派听全的第一步和后续步骤，不启用独立语音转写。', tier: 'advanced' },
     confirmRisky: { label: '不可逆操作先确认', help: '关窗口、退出应用、发送等操作不直接执行，桌宠提示后由用户再说一遍确认。', tier: 'common' },
     dryRun: { label: '演练模式', help: '只规划、解析参数，不真正操作电脑（测试用）。', tier: 'advanced' },
     maxRounds: { label: '最多规划轮数', help: '需要看新屏幕再继续时的轮数上限。', tier: 'advanced' },
