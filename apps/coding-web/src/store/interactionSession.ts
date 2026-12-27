@@ -170,6 +170,8 @@ export type InteractionStatus = 'idle' | 'connecting' | 'connected';
 
 /** 连接选项（开始页勾选 → session.start.options）。 */
 export interface ConnectOptions {
+  /** Preselect a fixed canvas for video calls. Core confirms it in session.state. */
+  visualProfile?: SessionStartMessage['options']['visualProfile'];
   muteOnConnect: boolean;
   /** 会话级视频意图（mode=video）。 */
   video: boolean;
@@ -200,6 +202,7 @@ export function sessionStartOptions(options: ConnectOptions, env: SessionStartEn
   return {
     muteOnConnect: options.muteOnConnect,
     video: options.video,
+    ...(options.video && options.visualProfile ? { visualProfile: options.visualProfile } : {}),
     ...(options.fc !== undefined ? { fc: options.fc } : {}),
     ...(options.memoryNamespace !== undefined ? { memoryNamespace: options.memoryNamespace } : {}),
     ...(options.groupId !== undefined && options.groupId !== DEFAULT_SESSION_GROUP_ID ? { groupId: options.groupId } : {}),
@@ -709,7 +712,14 @@ export const useInteractionSessionStore = create<InteractionSessionState>()((set
     // 打断（用户点打断 / 模型被插话让位）：先清播放队列（毫秒级），是否还在出声决定要不要给早已说完的回合标「已打断」
     const wasPlaying = message.type === 'session.state' && message.interrupted === true ? (player?.clear() ?? false) : false;
     const patch = reduceFrame(message, { now: Date.now(), unitExtras: holderUnitExtras(), wasPlaying });
-    if (message.type === 'session.state') setInputPaused(message.switching === true || !message.active);
+    if (message.type === 'session.state') {
+      // Commit the accepted geometry before resuming capture. Old servers omit
+      // the plan, so they still lock to the first real or placeholder frame.
+      if (message.active && !message.switching && message.mediaMode === 'video' && message.visualPlan) {
+        frameGeometry = message.visualPlan;
+      }
+      setInputPaused(message.switching === true || !message.active);
+    }
     if (patch !== null) set(patch);
   };
 

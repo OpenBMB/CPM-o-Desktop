@@ -100,6 +100,8 @@ export const sessionStartMessageSchema = z.object({
      * （经会话切换换一代 video 连接），不是重新 session.start。
      */
     video: z.boolean().optional(),
+    /** Optional canvas preference for this video session. Omit for first-frame locking. */
+    visualProfile: z.enum(['balanced', 'detail']).optional(),
     /**
      * 工具调用开关（FC Duplex）：true/缺省=fc_duplex 协商 + 前台工具面（delegate_task/show_card）；
      * false=普通双工——不发工具、fc_duplex=false、one-in-flight ACK 旁路（红线 §14.2），
@@ -555,6 +557,8 @@ export const sessionStateMessageSchema = z.object({
    * 切换完成后的 session.state 带新值）。会话未建立（如报错拒绝）时不携带（undefined=未知，前端不做提示）。
    */
   mediaMode: z.enum(['audio', 'video']).optional(),
+  /** Fixed outbound geometry accepted by Core. Absent for automatic sizing. */
+  visualPlan: z.object({ width: z.number().int().positive(), height: z.number().int().positive() }).optional(),
   /** 本会话工具调用（FC Duplex）是否生效（session.start.fc 回显；缺省=开）。 */
   fcEnabled: z.boolean().optional(),
   /** 本会话记忆空间（session.start.memoryNamespace 回显；缺省=共同记忆）。 */
