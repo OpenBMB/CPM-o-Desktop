@@ -369,6 +369,13 @@ const screenOf = (shot: CuaScreenshot, title = '下载'): CuaHelperObserveResult
     elements: [{ id: 'e1', role: 'AXStaticText', title, frame: [100, 100, 80, 24] }],
     screenshot: shot,
   }) as never;
+const screenAfterMove = (): CuaHelperObserveResult => ({
+  ...screenOf({ ...SHOT_B, scale: 1 }),
+  elements: [
+    { id: 'e1', role: 'AXButton', title: '取消', frame: [100, 100, 80, 24] },
+    { id: 'e2', role: 'AXButton', title: '下载', frame: [700, 100, 80, 24] },
+  ],
+});
 const turnOf = (screen: CuaHelperObserveResult): CuaTurn => {
   const user = renderUserContent({ command: 'x', screen });
   return { user, full: user, screen, result: '已执行：x' };
@@ -494,6 +501,29 @@ describe('CuaRunner（指令操作）', () => {
     expect(h.requests[0]?.op).toBe('mouse.click');
     // 截图坐标 (100,200) → 全局点 (0 + 100*1.2, 0 + 200*1.2)
     expect(h.requests[0]?.args).toMatchObject({ x: 120, y: 240 });
+  });
+
+  it('ASR 换轮后用原查询重新定位 @t1，元素编号复用也不会点到旧位置', async () => {
+    const h = runnerHarness([
+      { calls: [{ name: 'find', args: { target: '下载' } }] },
+      { calls: [{ name: 'act', args: { lines: ['click @t1'] } }] },
+      { text: '完成' },
+    ], { screen: screenAfterMove });
+    await h.runner.run({ commandId: 'c', route: 'asr', command: '点击下载', screen: screenOf(SHOT_A), emit: () => {} });
+    expect(h.requests).toMatchObject([{ op: 'mouse.click', args: { x: 740, y: 112 } }]);
+  });
+
+  it('换画面时按原始 anchor 重新定位，同一帧连续引用只查一次', async () => {
+    const h = runnerHarness([
+      { calls: [{ name: 'find', args: { target: 'Export', anchor: 'Week 1' } }] },
+      { calls: [{ name: 'act', args: { lines: ['move @t1', 'click @t1'] } }] },
+      { text: '完成' },
+    ], { grounder: 'click 100 100' });
+    await h.runner.run({ commandId: 'c', route: 'asr', command: '导出第一周', emit: () => {} });
+    const lookups = h.plannerCalls.filter((call) => !call.tools);
+    expect(lookups).toHaveLength(2);
+    for (const lookup of lookups) expect(JSON.stringify(lookup.messages)).toContain('Week 1');
+    expect(h.requests.map((r) => r.op)).toEqual(['mouse.move', 'mouse.click']);
   });
 
   it('find 返回引用 t1，act 里 @t1 可用', async () => {
@@ -902,7 +932,7 @@ describe('CuaCenter 提示词 / 预热开关', () => {
 
 // ────────────────────────────── O5 freefall live 会话 ──────────────────────────────
 
-function liveHarness(opts: { check?: string; grounder?: string; maxSteps?: number } = {}) {
+function liveHarness(opts: { check?: string; grounder?: string; maxSteps?: number; fresh?: () => CuaHelperObserveResult | undefined } = {}) {
   const world = fakeModel([{ text: 'unused' }], { ...(opts.check !== undefined ? { check: opts.check } : {}), ...(opts.grounder !== undefined ? { grounder: opts.grounder } : {}) });
   const requests: Array<{ op: string; args: Record<string, unknown> }> = [];
   const actuator: CuaActuator = {
@@ -918,6 +948,7 @@ function liveHarness(opts: { check?: string; grounder?: string; maxSteps?: numbe
   const observe = async (options?: { fresh?: boolean }) => {
     observeCalls.push(options ?? {});
     observeCount += 1;
+    if (options?.fresh && opts.fresh) return opts.fresh();
     return observeCount === 1 ? screenOf(SHOT_A) : screenOf(SHOT_B);
   };
   const locales: Array<string | undefined> = [];
@@ -1019,6 +1050,34 @@ describe('CuaRunner.beginLiveSession（O5 freefall）', () => {
     // closed 后调用 → cancelled
     const cancelled = await session.callTool({ id: 'c6', name: 'say', args: { text: 'hi' }, rawArgs: '{}' });
     expect(cancelled).toEqual({ ok: false, text: JSON.stringify({ ok: false, error: 'cancelled' }), label: 'say' });
+  });
+
+  it('刷新后保留引用编号，draw 和 act 都使用新位置', async () => {
+    const h = liveHarness({ fresh: screenAfterMove });
+    const session = h.runner.beginLiveSession({ emit: () => {} });
+    const call = (name: string, args: Record<string, unknown>) => session.callTool({ id: name, name, args, rawArgs: '{}' });
+    expect(JSON.parse((await call('find', { target: '下载' })).text).ref).toBe('t1');
+    await call('act', { lines: ['press tab'] });
+    expect(JSON.parse((await call('find', { target: '取消' })).text).ref).toBe('t2');
+    expect((await call('draw', { lines: ['circle @t1 20'] })).ok).toBe(true);
+    expect(h.overlays.find((e) => e.kind === 'ink')).toMatchObject({ args: { x: 740 } });
+    expect((await call('act', { lines: ['click @"t1"'] })).ok).toBe(true);
+    expect(h.requests).toMatchObject([{ op: 'key.press' }, { op: 'mouse.click', args: { x: 740, y: 112 } }]);
+    session.close();
+  });
+
+  it.each(['目标消失', '没有新画面'])('刷新后%s：旧引用不能继续点击', async (reason) => {
+    const h = liveHarness({
+      fresh: () => reason === '目标消失' ? screenOf(SHOT_B, '取消') : undefined,
+      grounder: 'say "not found"',
+    });
+    const session = h.runner.beginLiveSession({ emit: () => {} });
+    await session.callTool({ id: 'a', name: 'find', args: { target: '下载' }, rawArgs: '{}' });
+    await session.callTool({ id: 'b', name: 'act', args: { lines: ['press tab'] }, rawArgs: '{}' });
+    const out = await session.callTool({ id: 'c', name: 'act', args: { lines: ['click @t1'] }, rawArgs: '{}' });
+    session.close();
+    expect(out.ok).toBe(false);
+    expect(h.requests.map((r) => r.op)).toEqual(['key.press']);
   });
 
   it('未知工具 / 坏参数 → ok:false 的可解析 JSON；失败后 presence error；close 报 ok:false', async () => {
