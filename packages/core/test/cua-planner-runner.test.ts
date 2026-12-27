@@ -424,7 +424,13 @@ describe('CuaConversation', () => {
 
 // ────────────────────────────── 执行器 ──────────────────────────────
 
-function runnerHarness(script: PlannerScriptStep[], opts: { grounder?: string; check?: string; screen?: () => CuaHelperObserveResult | undefined; confirmRisky?: boolean } = {}) {
+function runnerHarness(script: PlannerScriptStep[], opts: {
+  grounder?: string;
+  check?: string;
+  screen?: () => CuaHelperObserveResult | undefined;
+  confirmRisky?: boolean;
+  fetchImpl?: typeof fetch;
+} = {}) {
   const world = fakeModel(script, opts);
   const requests: Array<{ op: string; args: Record<string, unknown> }> = [];
   const actuator: CuaActuator = {
@@ -451,7 +457,7 @@ function runnerHarness(script: PlannerScriptStep[], opts: { grounder?: string; c
     maxRounds: () => 4,
     maxSteps: () => 12,
     overlay: (event) => overlays.push(event),
-    fetchImpl: world.fetchImpl,
+    fetchImpl: opts.fetchImpl ?? world.fetchImpl,
   });
   return { runner, requests, events, overlays, plannerCalls: world.calls };
 }
@@ -504,6 +510,36 @@ describe('CuaRunner（指令操作）', () => {
     expect(findMsg?.content).toContain('"ref":"t1"');
     expect(h.requests.map((r) => r.op)).toEqual(['mouse.move']);
     expect(h.requests[0]?.args).toMatchObject({ x: 140, y: 112 });
+  });
+
+  it('动作已标为 running 但还没派发时取消：不向辅助进程发请求', async () => {
+    const controller = new AbortController();
+    const h = runnerHarness([{ calls: [{ name: 'act', args: { lines: ['press tab'] } }] }]);
+    const result = await h.runner.run({
+      commandId: 'c', route: 'asr', command: '按 Tab', signal: controller.signal,
+      emit: (event) => {
+        if (event.kind === 'action' && event.status === 'running') controller.abort();
+      },
+    });
+    expect(result.ok).toBe(false);
+    expect(h.requests).toEqual([]);
+  });
+
+  it('确认输入时取消：保留已派发的 type，看到新画面也不再按回车', async () => {
+    const controller = new AbortController();
+    const h = runnerHarness([{ calls: [{ name: 'act', args: { lines: ['type "hello"', 'press return'] } }] }], {
+      screen: () => {
+        controller.abort();
+        return screenOf(SHOT_B);
+      },
+    });
+    const result = await h.runner.run({
+      commandId: 'c', route: 'asr', command: '输入后回车', screen: screenOf(SHOT_A),
+      signal: controller.signal, emit: (event) => h.events.push(event),
+    });
+    expect(result).toMatchObject({ ok: false, summary: '已取消', steps: 1 });
+    expect(h.requests.map((r) => r.op)).toEqual(['key.type']);
+    expect(h.events.filter((e) => e.kind === 'action' && e.step === 2).map((e) => e.status)).toEqual(['running', 'skipped']);
   });
 
   it('type 之后马上 press return：看不到新画面就拒绝（no_fresh_frame）', async () => {
@@ -956,6 +992,24 @@ function liveHarness(opts: { check?: string; grounder?: string; maxSteps?: numbe
 }
 
 describe('CuaRunner.beginLiveSession（O5 freefall）', () => {
+  it.each(['abort', 'close'])('视觉定位期间 %s：晚到的坐标不能触发点击', async (cancel) => {
+    const controller = new AbortController();
+    const h = runnerHarness([], {
+      screen: () => screenOf({ ...SHOT_A, width: 160, height: 160 }),
+      fetchImpl: async () => {
+        if (cancel === 'close') session.close();
+        else controller.abort();
+        return Response.json({ choices: [{ message: { content: 'click 100 100' } }] });
+      },
+    });
+    const session = h.runner.beginLiveSession({ signal: controller.signal, emit: (e) => h.events.push(e) });
+    const out = await session.callTool({ id: 'a', name: 'act', args: { lines: ['click @"Preferences"'] }, rawArgs: '{}' });
+    session.close();
+    expect(JSON.parse(out.text)).toEqual({ ok: false, error: 'cancelled' });
+    expect(h.requests).toEqual([]);
+    expect(h.events.filter((e) => e.kind === 'action')).toEqual([]);
+  });
+
   it('跨调用 find → act @t1 → check → say → draw：同一 commandId、step 递增、refs 保留、动作后 fresh observe、close 发 done', async () => {
     const h = liveHarness({ check: 'yes' });
     const emit = (event: CuaEvent): void => h.events.push(event);

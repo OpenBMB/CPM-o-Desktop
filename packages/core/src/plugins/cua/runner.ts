@@ -960,8 +960,10 @@ export class CuaRunner {
       return { ok: false, result: { ok: false, done: [], error: `act 每次最多 ${ACT_LINE_LIMIT} 行，本次一行都没执行` }, label: 'act' };
     }
     const done: string[] = [];
+    const cancelled = (label: string) => ({ ok: false, result: { ok: false, done, error: 'cancelled' }, label });
     for (const line of lines) {
-      if (ctx.signal?.aborted === true || ctx.stop !== undefined) break;
+      if (ctx.signal?.aborted) return cancelled('act');
+      if (ctx.stop !== undefined) break;
       if (ctx.actionCount >= ctx.maxSteps) {
         ctx.stop = { kind: 'error', ok: false, message: `操作超过 ${ctx.maxSteps} 步，已停下` };
         return { ok: false, result: { ok: false, done, error: `超过 ${ctx.maxSteps} 步上限` }, label: 'act' };
@@ -970,12 +972,15 @@ export class CuaRunner {
       try {
         resolved = await this.resolveLine(ctx, line);
       } catch (error) {
+        if (ctx.signal?.aborted) return cancelled('act');
         if (error instanceof LineError) {
           const extra = error.code === 'no_fresh_frame' ? { input_dispatched: true, submit_dispatched: false, outcome_verified: false } : {};
           return { ok: false, result: { ok: false, done, error: error.message, ...extra }, label: 'act' };
         }
         return { ok: false, result: { ok: false, done, error: error instanceof Error ? error.message : String(error) }, label: 'act' };
       }
+      // 视觉定位可能跨过取消或会话关闭，不再发起新步骤。
+      if (ctx.signal?.aborted) return cancelled('act');
       const { cmd } = resolved;
       const step = ctx.stepNo + 1;
       ctx.stepNo = step;
@@ -1003,6 +1008,10 @@ export class CuaRunner {
         ctx.stepTimes.push(`${action} ${Math.round(performance.now() - startedAt)}`);
         if (stopKind(ctx) === 'done') break;
       } catch (error) {
+        if (ctx.signal?.aborted && error === ctx.signal.reason) {
+          this.emitAction(ctx, step, action, label, 'skipped');
+          return cancelled(label);
+        }
         const reason = error instanceof LineError ? error.message : friendlyHelperError(error instanceof Error ? error.message : String(error));
         const extra = error instanceof LineError ? error.extra : {};
         ctx.emit({ type: 'cua.event', kind: 'action', commandId: ctx.commandId, route: ctx.route, step, action, label, status: 'failed', message: reason, ms: performance.now() - startedAt, ts: Date.now() });
@@ -1370,6 +1379,7 @@ export class CuaRunner {
     const snippet = pending.text.slice(0, 12).trim();
     const deadline = performance.now() + 800;
     while (true) {
+      ctx.signal?.throwIfAborted();
       const fresh = await this.deps.observe({ fresh: true });
       if (fresh !== undefined) {
         ctx.screen = fresh;
@@ -1582,6 +1592,8 @@ export class CuaRunner {
   private async helper(ctx: RunContext, op: string, args: Record<string, unknown>, timeoutMs = 5_000): Promise<unknown> {
     const actuator = this.deps.actuator;
     if (actuator === undefined) throw new Error('helper_unavailable: 电脑操作辅助进程不可用');
+    // 步骤开始后仍可能等待输入核验，派发前再检查一次。已经发出的动作无法撤回。
+    ctx.signal?.throwIfAborted();
     const f = ctx.screen?.window?.frame;
     if (f && /^(?:mouse|ui|key)\./.test(op)) {
       ctx.overlay(overlayEvent({ kind: 'ring', tone: 'window', id: 'cua-window', x: f[0], y: f[1], w: f[2], h: f[3], ttlMs: 3000 }));
