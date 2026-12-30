@@ -2997,7 +2997,8 @@ class CoreInteractionDuplex implements InteractionDuplex {
   /** 预热交接走 input.standalone_event，只看协议能力（semantic-v5 且工具调用开着），不看 standalone 总开关（它只管面向用户的注入）。 */
   private prefillEnabled(): boolean {
     return this.center.config.sessionPrefillEnabled && isSemanticDialect(this.center.context.o5.dialect) &&
-      this.center.context.o5.standaloneDialectSupported && this.mediaMode === 'audio' && this.fcEnabled;
+      this.center.context.o5.standaloneDialectSupported && this.center.context.o5.supportsConcurrentStandby &&
+      this.mediaMode === 'audio' && this.fcEnabled;
   }
 
   private prefillSignature(): string {
