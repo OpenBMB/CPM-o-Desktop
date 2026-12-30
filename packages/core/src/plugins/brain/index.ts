@@ -133,6 +133,7 @@ import {
 import { BrainApiSessions } from './api-sessions';
 import { TaskClock } from './task-clock';
 import { BRAIN_ROUTER_NAMESPACE, BrainRouterSettings, ENV_BRAIN_ROUTER_API_KEY, sameOrigin } from './router-config';
+import { chatCompletionTokens } from './chat-completion-tokens';
 import { RouterLlmClient } from './router-llm';
 import { AnthropicLlmClient, usesAnthropicMessages } from './anthropic-client';
 import { toOpenAiMessages, type LlmAudio, type LlmImage } from './llm-media';
@@ -364,7 +365,7 @@ export class OpenAiLlmClient implements LlmClient {
           messages: toOpenAiMessages(messages),
           ...(hasTools ? { tools } : {}),
           ...(askParallel ? { parallel_tool_calls: true } : {}),
-          ...(maxTokens !== undefined ? { max_tokens: maxTokens } : {}),
+          ...(maxTokens !== undefined ? chatCompletionTokens(endpoint, maxTokens) : {}),
           ...(temperature !== undefined ? { temperature } : {}),
         }),
         signal: signal !== undefined ? AbortSignal.any([timeoutSignal, signal]) : timeoutSignal,
@@ -1087,7 +1088,7 @@ export const brainConfigSpec = defineConfigSpec({
       tier: 'advanced',
     },
   },
-  /** 真检测：向 LLM 端点发一次最小 chat completion（max_tokens=8），测通路与时延。 */
+  /** 真检测：向 LLM 端点发一次最小 chat completion（输出上限 8 token），测通路与时延。 */
   checkConnection: async (config, secretOf) => {
     const endpoint = String(config.endpoint ?? '').replace(/\/$/, '');
     const model = String(config.model ?? '');
@@ -1108,7 +1109,7 @@ export const brainConfigSpec = defineConfigSpec({
         body: JSON.stringify({
           model,
           messages: [{ role: 'user', content: '连通性检测，请回复 ok' }],
-          max_tokens: 8,
+          ...chatCompletionTokens(endpoint, 8),
         }),
         signal: AbortSignal.timeout(BRAIN_CHECK_TIMEOUT_MS),
       });
@@ -1140,7 +1141,7 @@ export const brainConfigSpec = defineConfigSpec({
         latencyMs: Date.now() - started,
         detail:
           reply === ''
-            ? `${model} @ ${endpoint} 连通（回复为空：思考型模型在 max_tokens=8 下常见，不影响判定）`
+            ? `${model} @ ${endpoint} 连通（回复为空：思考型模型在输出上限为 8 token 时常见，不影响判定）`
             : `${model} @ ${endpoint} 回复「${reply.slice(0, 20)}」`,
         checkedAt: Date.now(),
       };
@@ -1647,7 +1648,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
 
   /**
    * 会话预热（brain.warmupEnabled）：会话开始时先向 LLM 端点打一发最小请求
-   * （max_tokens=1，不进任何任务上下文），把连接建立/服务端冷启动的首击延迟
+   * （输出上限 1 token，不进任何任务上下文），把连接建立/服务端冷启动的首击延迟
    * 从第一次真实委派挪到会话开场。
    *
    * 观测侧路纪律（红线 §14.7 同款）：调用方 fire-and-forget，本方法永不抛错、
@@ -1695,7 +1696,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
           body: JSON.stringify({
             model: this.config.model,
             messages: [{ role: 'user', content: 'ping' }],
-            max_tokens: 1,
+            ...chatCompletionTokens(endpoint, 1),
           }),
           signal: AbortSignal.timeout(BRAIN_WARMUP_TIMEOUT_MS),
         });
@@ -2256,7 +2257,7 @@ export class BrainCenter extends ConfigurablePlugin<typeof brainConfigSpec.schem
    * 一次性调模型（不走 ReAct、不进任务列表、不写记忆；会话切换的记忆压缩等「单发单收」场景）。
    * 默认沿用 brain 当前客户端（注入替身 > 未配 key 时如实报错 > 按模型名分流）；给了 endpoint / apiKey / model /
    * maxTokens / temperature 则临时建一个客户端：claude-* 走 Anthropic Messages（输出上限沿用其固定值），其余 OpenAI 兼容
-   * （max_tokens / temperature 进请求体）。密钥：显式给的 > 端点与后台模型同源时沿用后台模型的 > 都没有即如实报错。
+   * （输出上限 / temperature 进请求体）。密钥：显式给的 > 端点与后台模型同源时沿用后台模型的 > 都没有即如实报错。
    * 超时缺省 60s 硬放弃（客户端不理会 signal 也照样返回）；signal 可外部取消。
    */
   async completeOnce(messages: LlmMessage[], options: CompleteOnceOptions = {}): Promise<string> {
