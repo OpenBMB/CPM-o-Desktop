@@ -16,6 +16,7 @@
  */
 import type { ToolDefinition } from '@cpmo/protocol';
 import { anthropicMessagesUrl, buildPayload, parseAnthropicResponse, usesAnthropicMessages } from './anthropic-client';
+import { chatCompletionTokens } from './chat-completion-tokens';
 import type { LlmChatResponse, LlmClient, LlmMessage } from './index';
 
 /**
@@ -160,7 +161,7 @@ export class RouterLlmClient implements LlmClient {
         model: settings.model,
         messages,
         ...(send.temperature ? { temperature: 0 } : {}),
-        max_tokens: ROUTER_MAX_TOKENS,
+        ...chatCompletionTokens(settings.endpoint, ROUTER_MAX_TOKENS),
         ...(send.thinking && thinking !== undefined ? thinking : {}),
       }),
       ...(signal !== undefined ? { signal } : {}),
