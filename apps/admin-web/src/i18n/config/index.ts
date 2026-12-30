@@ -12,6 +12,7 @@ import { en } from './en';
 import { fr } from './fr';
 import { ja } from './ja';
 import { ko } from './ko';
+import { ptBR } from './pt-BR';
 import { ru } from './ru';
 
 export interface NamespaceText {
@@ -51,7 +52,7 @@ function withExtras(base: Partial<Record<BuiltinLocale, ConfigOverlay>>): Partia
   return out;
 }
 
-const OVERLAYS: Partial<Record<BuiltinLocale, ConfigOverlay>> = withExtras({ en, fr, ru, ja, ko });
+const OVERLAYS: Partial<Record<BuiltinLocale, ConfigOverlay>> = withExtras({ en, fr, 'pt-BR': ptBR, ru, ja, ko });
 /** 回落基准（en + 自带插件的 en 条目）。 */
 const BASE: ConfigOverlay = OVERLAYS.en ?? en;
 

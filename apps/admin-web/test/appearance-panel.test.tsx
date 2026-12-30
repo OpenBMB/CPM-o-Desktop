@@ -440,7 +440,7 @@ describe('外观文案（六语）', () => {
   });
 
   it('非中文语言的外观文案里没有中文（日文除外按假名 / 汉字混排，不查）', () => {
-    for (const locale of ['en', 'fr', 'ru', 'ko'] as const) {
+    for (const locale of ['en', 'fr', 'pt-BR', 'ru', 'ko'] as const) {
       const text = getMessages(locale).settings;
       const strings = JSON.stringify({ appearance: text.appearance, section: text.sections.appearance, special: text.special.appearance });
       expect(strings, locale).not.toMatch(/[一-鿿]/);

@@ -100,7 +100,7 @@ describe('本机转写状态判定', () => {
   });
 
   it('六语都有新文案（外部失败大类 / 限速 / 改用本机），英文复数按数量变', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const card = getMessages(locale).asr.card;
       expect(card.remote.kinds.auth.length, locale).toBeGreaterThan(0);
       expect(card.limited('1').includes('1'), locale).toBe(true);

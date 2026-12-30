@@ -94,7 +94,7 @@ describe('本机 Embedding 状态判定', () => {
   });
 
   it('六语都有 embedding 文案；带数字的文案带数字；引导 Embedding 步 intro 提到 129 与「下载」', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const m = getMessages(locale);
       const card = m.embedding.card;
       expect(card.title.length, locale).toBeGreaterThan(0);

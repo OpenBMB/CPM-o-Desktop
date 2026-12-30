@@ -1,0 +1,77 @@
+/** Textos da superfície "readingCompanion" (devem espelhar zh-CN/readingCompanion.ts). */
+import type { readingCompanion as zh } from '../zh-CN/readingCompanion';
+import type { Shape } from '../zh-CN';
+
+export const readingCompanion: Shape<typeof zh> = {
+  title: 'Assistente de leitura no navegador',
+  intro: 'Nas suas próprias páginas do Chrome, o modelo de voz destaca e explica enquanto fala; em segundo plano, ele também pode ler artigos longos, traduzir e agir na página por você',
+  openSettings: 'Abrir nas configurações',
+  enable: {
+    label: 'Ativar assistente de leitura no navegador',
+    help: 'Uma chave ativa duas coisas: o serviço local do assistente (aguarda em 127.0.0.1 a extensão do Chrome, com autenticação por token) e as três ferramentas do assistente no modelo de voz (page_read lê a página, page_highlight destaca e explica, page_tour percorre passo a passo); desativar desliga as duas. As ferramentas ficam disponíveis a partir da próxima sessão',
+    on: 'Assistente de leitura no navegador ativado',
+    off: 'Assistente de leitura no navegador desativado',
+    fixed: 'Pronto: o assistente e as ferramentas dele no modelo de voz estão ativados',
+    saveFailed: (reason) => `Falha ao salvar: ${reason}`,
+  },
+  partial: {
+    toolsOff: 'O assistente está ativado, mas as ferramentas dele no modelo de voz estão desativadas, então o modelo ainda não pode usá-las',
+    masterOff: 'As ferramentas do assistente no modelo de voz estão ativadas, mas o assistente está desativado; elas vão apenas responder “não ativado”',
+    fix: 'Ativar os dois',
+  },
+  status: {
+    title: 'Status da conexão',
+    help: 'Conexão entre o serviço local do assistente e a extensão do Chrome. Depois de instalada, a extensão se conecta sozinha e se reconecta quando o navegador suspende o worker em segundo plano dela',
+    loading: 'Lendo o status da conexão…',
+    off: 'Desativado',
+    offDetail: 'Nenhuma porta é aberta',
+    starting: 'Começando a escutar…',
+    waiting: 'Aguardando a extensão',
+    waitingDetail: (port) => `127.0.0.1:${port}`,
+    connected: 'Conectado',
+    version: (version) => `v${version}`,
+    reconnecting: 'Extensão reconectando',
+    reconnectingDetail: 'O navegador suspendeu o worker em segundo plano da extensão; ela costuma voltar em segundos',
+    portInUse: (port) => `A porta ${port} está em uso`,
+    portInUseDetail: 'Tentando novamente a cada 30 s',
+    listenFailed: (port) => `Não foi possível escutar na porta ${port}`,
+    changePort: 'Trocar porta',
+    unavailable: 'O servidor não carregou o assistente de leitura no navegador',
+    loadFailed: (reason) => `Não foi possível ler o status da conexão: ${reason}`,
+  },
+  export: {
+    button: 'Exportar extensão',
+    again: 'Exportar novamente',
+    disabledHint: 'Primeiro ative “Ativar assistente de leitura no navegador”',
+    done: 'Extensão exportada',
+    failed: (reason) => `Falha ao exportar: ${reason}`,
+    copyPath: 'Copiar caminho',
+    copied: 'Copiado',
+    reloadHint: 'Se a extensão já estiver instalada, clique no botão de recarregar (⟳) dela em chrome://extensions para usar a nova cópia',
+  },
+  errors: {
+    disabled: 'O assistente de leitura no navegador está desativado; ative-o antes de exportar',
+    export_failed: 'Não foi possível gravar a extensão na pasta Downloads',
+    not_wired: 'O servidor não carregou o assistente de leitura no navegador',
+  },
+  guide: {
+    title: 'Instalar a extensão (uma vez)',
+    step1: (dir) => `Clique em “Exportar extensão”; ela é gravada na pasta ${dir} dentro de Downloads`,
+    copyUrl: 'Copiar endereço',
+    step2Before: 'No Chrome, abra',
+    step2After: 'e ative o “Modo do desenvolvedor” (no canto superior direito)',
+    step3: (dir) => `Clique em “Carregar sem compactação” e escolha a pasta ${dir} que você acabou de exportar`,
+    reload: 'Depois de exportar de novo, basta clicar no botão de recarregar (⟳) no cartão da extensão',
+  },
+  background: {
+    title: 'Mais em segundo plano (opcional)',
+    help: 'Habilidades do assistente passadas para o modelo de tarefas em segundo plano; cada uma tem sua própria chave e vem desativada por padrão. São as mesmas chaves do grupo do assistente de leitura no navegador em Capacidades › Ferramentas de segundo plano',
+    read: { label: 'Ler artigos longos e preparar um roteiro', help: 'Lê em segundo plano os parágrafos do texto longo da página atual e prepara um roteiro passo a passo que o tour em primeiro plano pode usar direto' },
+    translate: { label: 'Traduzir páginas', meta: 'O texto da página vai para o modelo de tarefas', help: 'Somente quando você pede uma tradução: o texto da página é enviado ao modelo de tarefas e a tradução é inserida abaixo do original. O texto vai para o endpoint do modelo de tarefas (que pode estar na nuvem)' },
+    act: { label: 'Agir nas páginas por mim', meta: 'Pede aprovação antes', help: 'Clicar, preencher campos, rolar até um ponto e listar / alternar / abrir abas; um cartão de aprovação consulta você antes de cada ação' },
+  },
+  pointer: {
+    tools: 'As chaves por ferramenta estão na página Capacidades',
+  },
+  advancedNote: 'Depois de mudar a porta ou o token, exporte a extensão de novo e clique no botão de recarregar (⟳) dela em chrome://extensions.',
+};

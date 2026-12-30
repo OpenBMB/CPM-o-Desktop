@@ -66,7 +66,7 @@ describe('子任务文案六语', () => {
     const zh = getMessages('zh-CN').chat.subtasks;
     expect(zh.tag).toBe('子任务');
     expect(zh.count(2, 3)).toBe('子任务 2/3');
-    for (const locale of ['en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const words = getMessages(locale).chat.subtasks;
       expect(words.tag).not.toBe(zh.tag);
       expect(words.parent).not.toBe(zh.parent);
@@ -80,7 +80,7 @@ describe('停止文案六语', () => {
   it('zh-CN 基准与各语言都有「正在停止…」与六种停止原因', () => {
     expect(getMessages('zh-CN').chat.taskStop.cancelling).toBe('正在停止…');
     expect(getMessages('zh-CN').chat.taskStop.confirmDetail).toContain('后台任务已取消。');
-    for (const locale of ['en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const words = getMessages(locale).chat.taskStop;
       expect(words.cancelling).not.toBe(getMessages('zh-CN').chat.taskStop.cancelling);
       expect(Object.keys(words.reasons).sort()).toEqual(['model_abort', 'restart', 'session_end', 'timeout', 'user_stop', 'voice']);

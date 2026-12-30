@@ -1,5 +1,5 @@
 /**
- * 配置注册表文案覆盖层校验：五种语言的 namespaces / fields 键必须与注册表一致（对照 docs/config.example.json 全量键；
+ * 配置注册表文案覆盖层校验：六种语言的 namespaces / fields 键必须与注册表一致（对照 docs/config.example.json 全量键；
  * 三个锁定项不在 example.json 里、但设置页会渲染，允许集合额外并入 docs/config-reference.md 中 tier=锁定 的键），
  * en 的 label / help 全量非空，其余语言 label 全量非空，任何语言不得出现多余键（防拼错）；再验 localizeDescriptor 的替换 / 回落语义。
  */
@@ -60,14 +60,14 @@ const allowedKeys = new Set([...example.keys, ...lockedKeys]);
  * 装了自带插件时它的 namespace 也在注册表里，所以键集合必须按合并后的那一份比对，
  * 否则「插件自带的条目搬进内部模块」会被这里误判成缺键。
  */
-function overlayOf(locale: 'en' | 'fr' | 'ru' | 'ja' | 'ko'): ConfigOverlay {
+function overlayOf(locale: 'en' | 'fr' | 'pt-BR' | 'ru' | 'ja' | 'ko'): ConfigOverlay {
   const overlay = getConfigOverlay(locale);
   if (overlay === undefined) throw new Error(`没有 ${locale} 覆盖层`);
   return overlay;
 }
 
 const en = overlayOf('en');
-const LABEL_ONLY: Record<string, ConfigOverlay> = { fr: overlayOf('fr'), ru: overlayOf('ru'), ja: overlayOf('ja'), ko: overlayOf('ko') };
+const LABEL_ONLY: Record<string, ConfigOverlay> = { fr: overlayOf('fr'), 'pt-BR': overlayOf('pt-BR'), ru: overlayOf('ru'), ja: overlayOf('ja'), ko: overlayOf('ko') };
 const CJK = /[一-鿿]/;
 
 describe('config overlay coverage', () => {
@@ -124,14 +124,14 @@ describe('config overlay coverage', () => {
    * （「On by default」「the team's Tempo」），于是非中文用户在设置页看到的说法与真实默认值相反。
    * packages/core/test/otel-defaults.test.ts 只扫中文源，扫不到这里（§20.1「同一事实的不同写法要一次收齐」）。
    */
-  it('otel：五种语言的覆盖层都不写死收集器地址 / IP，也不说「默认开」', () => {
+  it('otel：六种语言的覆盖层都不写死收集器地址 / IP，也不说「默认开」', () => {
     // 占位符（https://your-collector:4318 之类）没有点号 TLD，不该命中；与 otel-defaults.test.ts 同一对判据
     const hostlike = /https?:\/\/[a-z0-9.-]*\.[a-z]{2,}/i;
     const ipv4 = /\d{1,3}(\.\d{1,3}){3}/;
-    // 「默认开」在六个语种里的说法：这条用例随语种表一起维护，新增语言要补。
+    // 「默认开」在七个语种里的说法：这条用例随语种表一起维护，新增语言要补。
     // fr 的 `(?<!dés)` 不能省——「Désactivé par défaut」（默认关，正是我们要的说法）里套着「activé par défaut」，
-    // 不排掉就会把正确文案判成红（§15「判据过宽误伤时改判据」）。
-    const onByDefault = [/on by default/i, /(?<!dés)activé par défaut/i, /既定ではオン/, /기본 켜짐/, /по умолчанию включ/i, /默认开/];
+    // 不排掉就会把正确文案判成红（§15「判据过宽误伤时改判据」）。pt-BR 的 `(?<!des)` 同理（「Desativado por padrão」）。
+    const onByDefault = [/on by default/i, /(?<!dés)activé par défaut/i, /(?<!des)ativad[oa] por padrão/i, /既定ではオン/, /기본 켜짐/, /по умолчанию включ/i, /默认开/];
     for (const [name, overlay] of Object.entries({ en, ...LABEL_ONLY })) {
       const texts = [
         overlay.namespaces.otel?.label,

@@ -1,0 +1,32 @@
+/** Pacote pt-BR (estrutura imposta pelo tipo `Messages` de zh-CN). */
+import type { Messages } from '../zh-CN';
+import { about } from './about';
+import { artifacts } from './artifacts';
+import { asr } from './asr';
+import { capabilities } from './capabilities';
+import { canvas } from './canvas';
+import { audio } from './audio';
+import { activity } from './activity';
+import { automation } from './automation';
+import { chat } from './chat';
+import { common } from './common';
+import { desktop } from './desktop';
+import { embedding } from './embedding';
+import { mcp } from './mcp';
+import { memory } from './memory';
+import { onboarding } from './onboarding';
+import { pageSettings } from './pageSettings';
+import { pet } from './pet';
+import { photos } from './photos';
+import { readiness } from './readiness';
+import { readingCompanion } from './readingCompanion';
+import { replay } from './replay';
+import { rotation } from './rotation';
+import { settings } from './settings';
+import { setup } from './setup';
+import { tasks } from './tasks';
+import { shell } from './shell';
+import { start } from './start';
+import { voices } from './voices';
+
+export const ptBR: Messages = { common, shell, start, onboarding, setup, settings, about, chat, activity, replay, asr, audio, embedding, rotation, capabilities, canvas, mcp, readiness, pageSettings, voices, desktop, pet, photos, readingCompanion, memory, automation, tasks, artifacts };

@@ -6,7 +6,7 @@
  * - 函数叶子按参数个数用 `{0}`、`{1}`… 占位符生成模板串（例如 `Saved (version v{0})`）。
  *
  * 用法：
- *   pnpm i18n:template en --out pt-BR.json       # 生成英文模板到文件（默认 en，输出到 stdout）
+ *   pnpm i18n:template en --out es-MX.json       # 生成英文模板到文件（默认 en，输出到 stdout）
  *   pnpm i18n:template zh-CN                     # 生成简体中文模板
  *   pnpm i18n:template en --no-config            # 不包含 config 配置文案覆盖层
  *
@@ -25,12 +25,14 @@ import { en } from '../apps/admin-web/src/i18n/messages/en';
 import { fr } from '../apps/admin-web/src/i18n/messages/fr';
 import { ja } from '../apps/admin-web/src/i18n/messages/ja';
 import { ko } from '../apps/admin-web/src/i18n/messages/ko';
+import { ptBR } from '../apps/admin-web/src/i18n/messages/pt-BR';
 import { ru } from '../apps/admin-web/src/i18n/messages/ru';
 import { zhCN } from '../apps/admin-web/src/i18n/messages/zh-CN';
 import { en as configEn } from '../apps/admin-web/src/i18n/config/en';
 import { fr as configFr } from '../apps/admin-web/src/i18n/config/fr';
 import { ja as configJa } from '../apps/admin-web/src/i18n/config/ja';
 import { ko as configKo } from '../apps/admin-web/src/i18n/config/ko';
+import { ptBR as configPtBR } from '../apps/admin-web/src/i18n/config/pt-BR';
 import { ru as configRu } from '../apps/admin-web/src/i18n/config/ru';
 
 interface LocaleTemplateMeta {
@@ -45,16 +47,17 @@ interface ConfigOverlayLike {
   fields: Record<string, { label: string; help?: string }>;
 }
 
-const MESSAGES: Record<string, unknown> = { en, fr, ja, ko, ru, 'zh-CN': zhCN };
+const MESSAGES: Record<string, unknown> = { en, fr, ja, ko, 'pt-BR': ptBR, ru, 'zh-CN': zhCN };
 const METAS: Record<string, LocaleTemplateMeta> = {
   'zh-CN': { native: '简体中文', english: 'Chinese (Simplified)', htmlLang: 'zh-CN', intl: 'zh-CN' },
   en: { native: 'English', english: 'English', htmlLang: 'en', intl: 'en-US' },
   fr: { native: 'Français', english: 'French', htmlLang: 'fr', intl: 'fr-FR' },
+  'pt-BR': { native: 'Português (Brasil)', english: 'Portuguese (Brazil)', htmlLang: 'pt-BR', intl: 'pt-BR' },
   ru: { native: 'Русский', english: 'Russian', htmlLang: 'ru', intl: 'ru-RU' },
   ja: { native: '日本語', english: 'Japanese', htmlLang: 'ja', intl: 'ja-JP' },
   ko: { native: '한국어', english: 'Korean', htmlLang: 'ko', intl: 'ko-KR' },
 };
-const CONFIG_OVERLAYS: Record<string, ConfigOverlayLike> = { en: configEn, fr: configFr, ja: configJa, ko: configKo, ru: configRu };
+const CONFIG_OVERLAYS: Record<string, ConfigOverlayLike> = { en: configEn, fr: configFr, ja: configJa, ko: configKo, 'pt-BR': configPtBR, ru: configRu };
 
 function isDict(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -112,12 +115,12 @@ function usage(): string {
   return [
     'Usage: pnpm i18n:template [locale] [options]',
     '',
-    '  locale          Built-in language to copy as the template base: en (default), zh-CN, fr, ru, ja, ko',
+    '  locale          Built-in language to copy as the template base: en (default), zh-CN, fr, pt-BR, ru, ja, ko',
     '  --out, -o FILE  Write the JSON to FILE (default: stdout)',
     '  --no-config     Omit the optional config overlay block',
     '  --help, -h      Show this help',
     '',
-    'Example: pnpm i18n:template en --out pt-BR.json',
+    'Example: pnpm i18n:template en --out es-MX.json',
   ].join('\n');
 }
 

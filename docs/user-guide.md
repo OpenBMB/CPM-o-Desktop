@@ -6,9 +6,9 @@
 > 中文版：[user-guide.zh-CN.md](user-guide.zh-CN.md).
 >
 > This guide uses the labels of the English interface. The interface ships in English / 简体中文 / Français /
-> Русский / 日本語 / 한국어, follows your system language and switches without a reload (the coding front door is
-> English and Chinese for now). Wording of individual buttons may differ slightly between minor versions — the
-> app is the final word.
+> Português (Brasil) / Русский / 日本語 / 한국어, follows your system language and switches without a reload (the
+> coding front door is English and Chinese for now). Wording of individual buttons may differ slightly between
+> minor versions — the app is the final word.
 
 **Fastest path**: install → connect the two models → go back to the start page and click **Start talking**.
 Chapters 1–4 cover that path; the rest is page-by-page detail and troubleshooting.

@@ -14,7 +14,7 @@ import path from 'node:path';
 import { resolveProductHome } from './app-info';
 
 /** 内置语言（这些 code 不能被自定义文件占用；客户端静态地图只认它们）。 */
-export const BUILTIN_LOCALE_CODES: readonly string[] = ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'];
+export const BUILTIN_LOCALE_CODES: readonly string[] = ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'];
 
 /** 文件名（去掉 .json）= 语言码；只允许字母数字开头，后面字母数字 / _ / -。 */
 export const CUSTOM_LOCALE_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;

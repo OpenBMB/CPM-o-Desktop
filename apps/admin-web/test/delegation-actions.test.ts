@@ -256,7 +256,7 @@ describe('芯片文案（中英最终句子）', () => {
   });
 
   it('六语都有这组文案（非空、带参数的照样出句子）', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       const words = getMessages(locale).activity.actions;
       for (const item of [
         { action: 'append', title: 'X', text: 'Y' },

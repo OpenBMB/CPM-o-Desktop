@@ -20,7 +20,7 @@ import { TOOL_SOURCES } from './sources';
 export type ToolDescriptionOverlay = Record<string, string>;
 
 const OVERLAYS: Partial<Record<BuiltinLocale, ToolDescriptionOverlay>> = { en };
-/** 回落基准：只备了 en 时，fr / ru / ja / ko 也先给英文（与 config 覆盖层 help 回落同口径）。 */
+/** 回落基准：只备了 en 时，fr / pt-BR / ru / ja / ko 也先给英文（与 config 覆盖层 help 回落同口径）。 */
 const BASE: ToolDescriptionOverlay = en;
 /** 同名工具的两份描述：按打开它的面优先，再试另一面。 */
 const SURFACES = ['foreground', 'background'] as const;

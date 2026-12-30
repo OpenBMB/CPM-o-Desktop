@@ -13,12 +13,13 @@ import { en } from './en';
 import { fr } from './fr';
 import { ja } from './ja';
 import { ko } from './ko';
+import { ptBR } from './pt-BR';
 import { ru } from './ru';
 import { zhCN, type Messages } from './zh-CN';
 
 export type { Messages } from './zh-CN';
 
-const PACKS: Record<BuiltinLocale, Messages> = { 'zh-CN': zhCN, en, fr, ru, ja, ko };
+const PACKS: Record<BuiltinLocale, Messages> = { 'zh-CN': zhCN, en, fr, 'pt-BR': ptBR, ru, ja, ko };
 const CUSTOM_PACKS = new Map<string, Messages>();
 
 type Dict = Record<string, unknown>;

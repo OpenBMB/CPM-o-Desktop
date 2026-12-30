@@ -162,7 +162,7 @@ describe('moreModelRows', () => {
       for (const copy of [t.local, t.remote]) {
         for (const text of [copy.why, copy.degraded]) {
           expect(text.trim(), locale).not.toBe('');
-          if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(text), `${locale}: ${text}`).toBe(false);
+          if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(text), `${locale}: ${text}`).toBe(false);
         }
       }
       expect(t.local.why, locale).not.toBe(t.remote.why);
@@ -381,7 +381,7 @@ describe('六语', () => {
         expect(html.replace(/undefined_list/g, '')).not.toContain('undefined');
         expect(html).toContain(esc(t.editor.back));
         expect(html).toContain(esc(t.editor.saveAndUse));
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(html), locale).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(html), locale).toBe(false);
       }
       expect(voice).toContain(esc(t.voice.providers.omni));
       expect(voice).toContain(esc(t.editor.fields.provider));
@@ -391,12 +391,12 @@ describe('六语', () => {
       expect(live).toContain(esc(t.voice.providers['gpt-live']));
       expect(live).toContain(esc(t.voice.gptLive.providerNote));
       expect(live).toContain(esc(t.voice.gptLive.voice));
-      if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(live), locale).toBe(false);
+      if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(live), locale).toBe(false);
       const gemini = render(<ModelEntryEditorView {...editorProps({ role: 'voice', title: t.editor.newVoice, draft: { id: 've_g', label: 'Gemini', provider: 'gemini-live', backendWsUrl: '', createdAt: 1, updatedAt: 1 } })} />, locale);
       expect(gemini.replace(/undefined_list/g, '')).not.toContain('undefined');
       expect(gemini).toContain(esc(t.voice.providers['gemini-live']));
       expect(gemini).toContain(esc(t.voice.gptLive.voice));
-      if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(gemini), locale).toBe(false);
+      if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(gemini), locale).toBe(false);
     });
   }
 });

@@ -11,17 +11,19 @@ import { en as enConfig } from '../src/i18n/config/en';
 import { fr as frConfig } from '../src/i18n/config/fr';
 import { ja as jaConfig } from '../src/i18n/config/ja';
 import { ko as koConfig } from '../src/i18n/config/ko';
+import { ptBR as ptBRConfig } from '../src/i18n/config/pt-BR';
 import { ru as ruConfig } from '../src/i18n/config/ru';
 import type { ConfigOverlay } from '../src/i18n/config';
 import { en } from '../src/i18n/messages/en';
 import { fr } from '../src/i18n/messages/fr';
 import { ja } from '../src/i18n/messages/ja';
 import { ko } from '../src/i18n/messages/ko';
+import { ptBR } from '../src/i18n/messages/pt-BR';
 import { ru } from '../src/i18n/messages/ru';
 import { zhCN, type Messages } from '../src/i18n/messages/zh-CN';
 
-const PACKS: Record<string, Messages> = { 'zh-CN': zhCN, en, fr, ja, ko, ru };
-const OVERLAYS: Record<string, ConfigOverlay> = { en: enConfig, fr: frConfig, ja: jaConfig, ko: koConfig, ru: ruConfig };
+const PACKS: Record<string, Messages> = { 'zh-CN': zhCN, en, fr, 'pt-BR': ptBR, ja, ko, ru };
+const OVERLAYS: Record<string, ConfigOverlay> = { en: enConfig, fr: frConfig, 'pt-BR': ptBRConfig, ja: jaConfig, ko: koConfig, ru: ruConfig };
 /** zh-CN 没有覆盖层：配置面 / 字段标签是服务端注册表原文（core user-prompt 的 permission.label、brain 的 uiHints.apiAuthKey.label）。 */
 const ZH_REGISTRY = { permission: '权限档位', 'brain.apiAuthKey': '对外 API 鉴权 Key' };
 const SEP = ' › ';

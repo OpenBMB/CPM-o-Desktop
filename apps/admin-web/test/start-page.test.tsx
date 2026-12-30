@@ -258,7 +258,7 @@ describe('开始页：会话选项面板默认收起', () => {
 
   it('01-02 的两句悬停说明六语都有：权限 = 改 设置 › 权限与安全（10-16 组名）、对所有会话与后台任务生效；mode / fc 的释义（Tooltip 内容静态渲染不出，直接核文案）', () => {
     expect(zh.start.options.permissionGlobalHint).toBe('改这里等于改 设置 › 权限与安全，对所有会话和后台任务都生效');
-    for (const locale of ['zh-CN', 'en', 'fr', 'ja', 'ko', 'ru'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ja', 'ko', 'ru'] as const) {
       const pack = getMessages(locale);
       expect(pack.start.options.permissionGlobalHint, locale).toContain(`${pack.shell.nav.settings} › ${pack.settings.sections.permission.label}`);
       expect(pack.start.request.tooltip, locale).toContain('mode');
@@ -304,7 +304,7 @@ describe('开始页：前台是 GPT-Live', () => {
   });
 
   it('提示文案六语都有（Tooltip 内容静态渲染不出，直接核文案）', () => {
-    for (const locale of ['zh-CN', 'en', 'fr', 'ja', 'ko', 'ru'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ja', 'ko', 'ru'] as const) {
       const words = getMessages(locale).start.channels;
       expect(words.videoUnsupported, locale).toContain('GPT-Live');
       expect(words.toolCallsGptLive, locale).toContain('GPT-Live');

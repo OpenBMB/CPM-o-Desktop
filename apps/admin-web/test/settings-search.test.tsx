@@ -175,7 +175,7 @@ describe('六语', () => {
       const t = getMessages(locale).settings.search;
       for (const text of [t.placeholder, t.label, t.empty, t.keys, t.where.advanced, t.where.capabilities, t.where.section, t.count(3), t.more(50, 80)]) {
         expect(text.trim(), locale).not.toBe('');
-        if (locale === 'en' || locale === 'fr' || locale === 'ru') expect(CJK.test(text), `${locale}: ${text}`).toBe(false);
+        if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') expect(CJK.test(text), `${locale}: ${text}`).toBe(false);
       }
       expect(t.title('tls')).toContain('tls');
     });

@@ -242,7 +242,7 @@ describe('六语', () => {
       expect(html.replace(/undefined_list/g, '')).not.toContain('undefined');
       for (const text of [tl.add, tl.inUse, tl.use, tl.showAll(9), tl.unreadable(1), tl.checkOk(9), m.settings.modelsPanel.brain.description]) expect(html, text).toContain(esc(text));
       for (const text of [tl.empty, tl.emptyHint.brain]) expect(empty, text).toContain(esc(text));
-      if (locale === 'en' || locale === 'fr' || locale === 'ru') {
+      if (locale === 'en' || locale === 'fr' || locale === 'pt-BR' || locale === 'ru') {
         expect(CJK.test(html), locale).toBe(false);
         expect(CJK.test(empty), locale).toBe(false);
         for (const text of [tl.check, tl.delete, tl.deleteDetail, tl.deleteActiveDetail, tl.dropped(2), tl.deleteTitle('x'), tl.deleted('x'), tl.checking, tl.showLess]) expect(CJK.test(text), `${locale}: ${text}`).toBe(false);

@@ -7,6 +7,7 @@ import enUS from 'antd/locale/en_US';
 import frFR from 'antd/locale/fr_FR';
 import jaJP from 'antd/locale/ja_JP';
 import koKR from 'antd/locale/ko_KR';
+import ptBR from 'antd/locale/pt_BR';
 import ruRU from 'antd/locale/ru_RU';
 import zhCN from 'antd/locale/zh_CN';
 import type { BuiltinLocale, Locale } from './locale';
@@ -15,12 +16,13 @@ const BUILTIN_ANTD_LOCALES: Record<BuiltinLocale, AntdLocale> = {
   'zh-CN': zhCN,
   en: enUS,
   fr: frFR,
+  'pt-BR': ptBR,
   ru: ruRU,
   ja: jaJP,
   ko: koKR,
 };
 
-/** 内置六语的 antd 语言包；索引自定义语言码时由 Proxy 回落 enUS。 */
+/** 内置七语的 antd 语言包；索引自定义语言码时由 Proxy 回落 enUS。 */
 export const ANTD_LOCALES: Record<Locale, AntdLocale> = new Proxy(
   { ...BUILTIN_ANTD_LOCALES } as Record<string, AntdLocale>,
   {

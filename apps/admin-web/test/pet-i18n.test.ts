@@ -7,6 +7,7 @@ import { en } from '../src/i18n/messages/en';
 import { fr } from '../src/i18n/messages/fr';
 import { ja } from '../src/i18n/messages/ja';
 import { ko } from '../src/i18n/messages/ko';
+import { ptBR } from '../src/i18n/messages/pt-BR';
 import { ru } from '../src/i18n/messages/ru';
 import { zhCN } from '../src/i18n/messages/zh-CN';
 import { buildPetMenu, PET_MENU_ID } from '../src/pet/shell';
@@ -72,7 +73,7 @@ describe('桌宠状态机 / 菜单按界面语言出文案', () => {
   });
 
   it('其余内置语言包也都给了 pet 面（抽验状态条与召唤语非空）', () => {
-    for (const pack of [fr, ru, ja, ko]) {
+    for (const pack of [fr, ptBR, ru, ja, ko]) {
       expect(pack.pet.status.idle).not.toBe('');
       expect(pack.pet.orb.tapToTalk).not.toBe('');
       expect(pack.pet.menu.endConversation).not.toBe('');

@@ -32,7 +32,7 @@ import { formatBytes } from '../src/utils/formatBytes';
 import { seedStore } from './helpers/ssrStore';
 
 const zh = getMessages('zh-CN').shell.installerCleanup;
-const LOCALES: readonly Locale[] = ['zh-CN', 'en', 'fr', 'ja', 'ko', 'ru'];
+const LOCALES: readonly Locale[] = ['zh-CN', 'en', 'fr', 'pt-BR', 'ja', 'ko', 'ru'];
 
 const PENDING: AppPendingInstaller = {
   file: '/Users/me/Downloads/CPM-Harness-0.2.24-arm64.dmg',

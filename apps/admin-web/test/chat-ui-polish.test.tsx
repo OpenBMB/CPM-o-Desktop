@@ -46,7 +46,7 @@ import type { UserPrompt } from '../src/store/prompts';
 import { seedStore } from './helpers/ssrStore';
 
 const zh = getMessages('zh-CN');
-const LOCALES = ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const;
+const LOCALES = ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const;
 
 /** 取带某个 class 的元素的内联 style（class / style 先后都认）。 */
 function styleOf(html: string, className: string): string {

@@ -18,18 +18,20 @@ function installFakeWindow(languages: string[]): Map<string, string> {
 }
 
 describe('locale detection', () => {
-  it('按优先级取第一个受支持的语言；zh-* 一律简体中文；都不支持回落英文', async () => {
+  it('按优先级取第一个受支持的语言；zh-* 一律简体中文；pt-* 一律巴西葡语；都不支持回落英文', async () => {
     const { detectLocale, matchLocale } = await import('../src/i18n/locale');
     expect(detectLocale(['zh-Hans-CN', 'en-US'])).toBe('zh-CN');
     expect(detectLocale(['zh-TW'])).toBe('zh-CN');
     expect(detectLocale(['de-DE', 'fr-FR'])).toBe('fr');
+    expect(detectLocale(['pt-BR', 'en-US'])).toBe('pt-BR');
+    expect(detectLocale(['pt-PT'])).toBe('pt-BR');
     expect(detectLocale(['ru'])).toBe('ru');
     expect(detectLocale(['ja-JP'])).toBe('ja');
     expect(detectLocale(['ko-KR'])).toBe('ko');
     expect(detectLocale(['de-DE', 'it'])).toBe('en');
     expect(detectLocale([])).toBe('en');
     expect(matchLocale('EN_gb')).toBe('en');
-    expect(matchLocale('pt-BR')).toBeUndefined();
+    expect(matchLocale('it-IT')).toBeUndefined();
   });
 
   it('resolveLocale：auto 跟系统，指定语言原样', async () => {

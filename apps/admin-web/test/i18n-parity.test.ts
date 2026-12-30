@@ -7,11 +7,12 @@ import { en } from '../src/i18n/messages/en';
 import { fr } from '../src/i18n/messages/fr';
 import { ja } from '../src/i18n/messages/ja';
 import { ko } from '../src/i18n/messages/ko';
+import { ptBR } from '../src/i18n/messages/pt-BR';
 import { ru } from '../src/i18n/messages/ru';
 import { zhCN } from '../src/i18n/messages/zh-CN';
 import { getMessages, leafPaths, withFallback } from '../src/i18n/messages';
 
-const PACKS = { en, fr, ru, ja, ko } as const;
+const PACKS = { en, fr, 'pt-BR': ptBR, ru, ja, ko } as const;
 
 function leafAt(root: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((node, key) => (typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[key] : undefined), root);
@@ -43,7 +44,7 @@ describe('message packs', () => {
   it('回落合并：目标语言缺键时补英文、再补中文，不改变已有叶子', () => {
     const merged = withFallback({ common: { save: 'Enregistrer' } }, { common: { save: 'Save', cancel: 'Cancel' }, extra: { x: 1 } });
     expect(merged).toEqual({ common: { save: 'Enregistrer', cancel: 'Cancel' }, extra: { x: 1 } });
-    for (const locale of ['zh-CN', 'en', 'fr', 'ru', 'ja', 'ko'] as const) {
+    for (const locale of ['zh-CN', 'en', 'fr', 'pt-BR', 'ru', 'ja', 'ko'] as const) {
       expect(leafPaths(getMessages(locale)).sort()).toEqual(reference);
     }
     expect(getMessages('zh-CN').common.save).toBe('保存');
