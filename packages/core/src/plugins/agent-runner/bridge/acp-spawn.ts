@@ -10,6 +10,7 @@ import { dirname } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 import { envPathOf, prepareSpawn, preparedSpawnOptions } from '../../../services/platform-exec';
 import { withinMs } from './signals';
+import { createAcpStderrDecoder } from './acp-stderr';
 
 export interface AgentProcess {
   stdin: Writable;
@@ -48,13 +49,22 @@ export type LaunchFile = { path: string; content: string; mode: number };
 const STDERR_TAIL_CHARS = 8000;
 
 /** 持续收集 stderr 尾部（诊断用）。 */
-export function collectTail(stream: Readable): () => string {
+export function collectTail(stream: Readable, platform: NodeJS.Platform = process.platform): () => Promise<string> {
+  const decoder = createAcpStderrDecoder(platform);
   let tail = '';
   stream.on('data', (chunk: Buffer | string) => {
-    tail = (tail + chunk.toString()).slice(-STDERR_TAIL_CHARS);
+    tail = (tail + decoder.write(typeof chunk === 'string' ? Buffer.from(chunk) : chunk)).slice(-STDERR_TAIL_CHARS);
   });
-  stream.on('error', () => undefined);
-  return () => tail;
+  const drained = new Promise<void>((resolve) => {
+    stream.once('end', resolve);
+    stream.once('close', resolve);
+    stream.on('error', () => resolve());
+  });
+  return async () => {
+    // exit 可能早于 stderr 的最后一段。孙进程也可能一直占着管道，不能无限等。
+    await withinMs(drained, 300);
+    return (tail + decoder.end()).slice(-STDERR_TAIL_CHARS);
+  };
 }
 
 /** 启动前写入配置文件（父目录 0700，文件按给定 mode，一般 0600）。 */

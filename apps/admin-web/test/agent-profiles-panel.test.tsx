@@ -137,6 +137,8 @@ describe('ACP 默认：适配器状态 / 预热 / 原生适配切换', () => {
     const failed = status('claude', { viaNpx: true, found: true, adapter: { ...ADAPTER, cached: false, warmup: { state: 'failed', reason: 'network', startedAt: 1, detail: 'ECONNREFUSED' } } });
     expect(warmupResultText(failed, t)?.text).toBe('预热失败：连不上 npm 源（没联网、代理没配好或源不可达）。处理后再点「预热适配器」，或者把运行模式切回「原生适配」');
     expect(warmupResultText(ADAPTER_ROWS[0]!, t)).toBeUndefined();
+    const local = status('claude', { viaNpx: true, found: true, adapter: { ...ADAPTER, cached: false, warmup: { state: 'failed', reason: 'local-launch', startedAt: 1 } } });
+    expect(warmupResultText(local, t)?.text).toContain('本机');
     expect(anyWarmupRunning([downloading])).toBe(true);
     expect(anyWarmupRunning(ADAPTER_ROWS)).toBe(false);
     expect(anyWarmupRunning(undefined)).toBe(false);
@@ -184,7 +186,7 @@ describe('ACP 默认：适配器状态 / 预热 / 原生适配切换', () => {
       expect(html).toContain(t.warmup);
       expect(html).toContain(t.verify);
       expect(html).toContain(t.modeAcpDefault);
-      expect(Object.keys(t.warmupReasons).sort()).toEqual(['cache-broken', 'disk', 'integrity', 'network', 'node', 'not-found', 'npx-missing', 'permission', 'timeout', 'unknown']);
+      expect(Object.keys(t.warmupReasons).sort()).toEqual(['cache-broken', 'disk', 'integrity', 'local-launch', 'network', 'node', 'not-found', 'npx-missing', 'permission', 'timeout', 'unknown']);
     }
   });
 

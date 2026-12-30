@@ -10,6 +10,7 @@ import type { ExecResult } from '@cpmo/protocol';
 import type { ExecHandle } from '../../services/executor';
 import { planAcpLaunch, runAcpAgent, type AcpAgentProfile, type AgentSpawn } from './bridge';
 import { anySignal, withinMs } from './bridge/signals';
+import { createAcpStderrDecoder } from './bridge/acp-stderr';
 import { ACP_ADAPTERS, adapterCacheStatus, adapterFailureText, adapterLoginText, adapterProcessCwd, clearIncompleteAdapterCache, isAdapterDriver, isAdapterLoginError, resolveAdapterLaunch, type AdapterLaunch } from './adapters';
 import { resolveAgentBinary } from './binaries';
 import { safeExtraArgs } from './argv-safety';
@@ -44,6 +45,7 @@ function executorAgentSpawn(
         runId: spec.identity.runId,
         stdin: true,
         reapGroupOnExit: true,
+        stderrDecoder: createAcpStderrDecoder(),
         redact: scope.secrets.list(),
         onEvent: (event) => {
           if (event.type === 'stdout') stdout.write(event.chunk);
@@ -184,7 +186,7 @@ export async function runAcpMode(scope: RunScope): Promise<AgentRunOutcome> {
     else if (result.isError) {
       // 执行策略拦截（允许清单 / 阻断模式）不是适配器的问题：照原文说
       if (adapterFailed && /策略拦截/.test(result.error ?? '')) error = result.error;
-      else if (adapterFailed) error = adapterFailureText(adapterDriver, result.error, { cached: adapter.cached });
+      else if (adapterFailed) error = adapterFailureText(adapterDriver, result.error, { cached: adapter.cached, exitCode: result.exitCode ?? execResult?.exitCode });
       else if (adapterDriver !== undefined && isAdapterLoginError(result.error)) error = adapterLoginText(adapterDriver, result.error);
       else error = result.error ?? 'ACP 子智能体报告失败';
     }

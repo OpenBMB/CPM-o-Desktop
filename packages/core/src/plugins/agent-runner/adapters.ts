@@ -22,7 +22,7 @@ import { ProcessGroup } from '../../services/process-group';
 import { resolveAgentBinary } from './binaries';
 import { AcpClient } from './bridge/acp-client';
 import { CLAUDE_ACP_ADAPTER, CODEX_ACP_ADAPTER } from './bridge/acp-commands';
-import { shutdownProcess, type AgentProcess, type AgentSpawn } from './bridge/acp-spawn';
+import { collectTail, shutdownProcess, type AgentProcess, type AgentSpawn } from './bridge/acp-spawn';
 import { anySignal, timeoutSignal, withinMs } from './bridge/signals';
 import type { AgentAdapterFailureReason } from '@cpmo/protocol';
 import type { AgentBridgeHandlers, AgentRunIdentity } from './types';
@@ -274,22 +274,33 @@ export interface AdapterFailure {
 
 const SWITCH_BACK = '或者在「能力」页 › 子智能体 的档位里切回「原生适配」';
 
+interface AdapterFailureOptions {
+  cached?: boolean;
+  exitCode?: number | null;
+}
+
 /**
  * 适配器没起来（握手前就失败）时的说明。cached=true 表示用的是本机缓存（不该联网），失败多半是缓存坏了。
  * 按常见的 npm / 网络错误分类，都落到同一组处理办法：检查后点「预热适配器」，或切回「原生适配」。
  */
-export function explainAdapterFailure(driver: AcpAdapterDriver, raw: string | undefined, opts: { cached?: boolean } = {}): AdapterFailure {
+export function explainAdapterFailure(driver: AcpAdapterDriver, raw: string | undefined, opts: AdapterFailureOptions = {}): AdapterFailure {
   const info = ACP_ADAPTERS[driver];
   const name = `${info.label} 适配器`;
-  const detail = failureDetail(raw ?? '');
   const text = raw ?? '';
   const retry = '点「预热适配器」重新下载';
   const classify = (): [AdapterFailureReason, string] => {
-    if (opts.cached === true && !/ENOENT[\s\S]*npx|未找到可执行文件：\S*npx/.test(text)) {
-      return ['cache-broken', `本机缓存的 ${name}没能启动（缓存可能损坏，或 Node.js 版本不够——需要 ${driver === 'claude' ? '22' : '20'} 及以上）。请${retry}，${SWITCH_BACK}。`];
-    }
-    if (/未找到可执行文件：\S*npx|spawn \S*npx ENOENT|npx: command not found/.test(text)) {
+    const missing = /未找到可执行文件：([^\r\n（]+)|\bspawn (.+?) ENOENT\b/i.exec(text);
+    const executable = missing?.[1] ?? missing?.[2];
+    if (/(?:^|[\\/])npx(?:\.cmd|\.exe|\.bat)?$/i.test(executable ?? '') || /npx: command not found/i.test(text)) {
       return ['npx-missing', `这台电脑上找不到 npx（Node.js 自带的工具），没法下载 ${name}。请安装 Node.js 22 或更新版本后${retry}，${SWITCH_BACK}。`];
+    }
+    // cmd.exe 找不到命令时，批处理可返回 9009。优先用进程退出码，不把路径里的数字当成退出码。
+    const commandNotFound = opts.exitCode === 9009 || (opts.exitCode == null && text.includes('（退出码 9009）'));
+    if (commandNotFound || executable !== undefined || /不是内部或外部命令|is not recognized as an internal or external command/i.test(text)) {
+      return ['local-launch', `${name}没能启动：本机找不到所需的命令。请检查技术细节中的程序路径和安装情况，修复后点「预热适配器」，${SWITCH_BACK}。`];
+    }
+    if (opts.cached === true) {
+      return ['cache-broken', `本机缓存的 ${name}没能启动（缓存可能损坏，或 Node.js 版本不够——需要 ${driver === 'claude' ? '22' : '20'} 及以上）。请${retry}，${SWITCH_BACK}。`];
     }
     if (/ENOSPC|no space left/i.test(text)) return ['disk', `磁盘空间不够，装不下 ${name}（装好后约 ${info.installMb} MB）。清理磁盘后${retry}，${SWITCH_BACK}。`];
     if (/EACCES|EPERM|permission denied/i.test(text)) {
@@ -305,24 +316,27 @@ export function explainAdapterFailure(driver: AcpAdapterDriver, raw: string | un
     if (/agent 无响应|timed? ?out|ETIMEDOUT|ERR_SOCKET_TIMEOUT|超时/i.test(text)) {
       return ['timeout', `首次使用需要联网下载 ${name}（约 ${info.downloadMb} MB），这次下载超时了（网太慢或 npm 源连不上）。请检查网络后点「预热适配器」（预热会一直等到下完），${SWITCH_BACK}。`];
     }
-    if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|getaddrinfo|socket hang up|network|FetchError|request to \S+ failed/i.test(text)) {
+    // 路径中可能含有 network，npm 离线缓存未命中也可能写出 request to … failed。
+    const network = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|getaddrinfo|socket hang up|npm (?:error|ERR!) network\b|network (?:error|failure|unreachable)|FetchError|request to \S+ failed/i;
+    if (network.test(text) && !/\bENOTCACHED\b/i.test(text)) {
       return ['network', `首次使用需要联网下载 ${name}（约 ${info.downloadMb} MB），但连不上 npm 源（没联网、代理没配好或源不可达）。请检查网络后点「预热适配器」，${SWITCH_BACK}。`];
     }
-    return ['unknown', `首次使用需要联网下载 ${name}（约 ${info.downloadMb} MB），这次没能启动。请检查网络后点「预热适配器」，${SWITCH_BACK}。`];
+    return ['unknown', `${name}没能启动，原因尚不明确。请点「预热适配器」重试，${SWITCH_BACK}。`];
   };
   const [reason, message] = classify();
-  return { reason, message, detail };
+  return { reason, message, detail: failureDetail(text, reason) };
 }
 
 /** 技术细节：npm 报错优先取「npm error …」里的要点行（跳过调用栈与日志路径），否则取原文末尾。 */
-function failureDetail(raw: string): string {
+function failureDetail(raw: string, reason?: AdapterFailureReason): string {
   const npmLines = raw
     .split(/\r?\n/)
     .map((line) => line.trim().replace(/^\[stderr\]\s*/, ''))
     .filter((line) => /^npm (error|ERR!)/.test(line))
     .map((line) => line.replace(/^npm (error|ERR!)\s*/, ''))
     .filter((line) => line !== '' && !/^at\s|^\{|^\}|complete log of this run|^errno|^syscall|^type:|^address:|^port:/i.test(line));
-  const picked = npmLines.length > 0 ? npmLines.slice(0, 4).join(' / ') : raw;
+  // 本地命令失败时保留退出码和系统诊断，npm 的汇总行可能只有 code 1。
+  const picked = reason !== 'local-launch' && npmLines.length > 0 ? npmLines.slice(0, 4).join(' / ') : raw;
   return picked.replace(/\s+/g, ' ').trim().slice(-600);
 }
 
@@ -342,7 +356,7 @@ export function adapterLoginText(driver: AcpAdapterDriver, raw: string | undefin
 }
 
 /** 运行失败时给大脑 / 用户的一段话（说明 + 技术细节）。 */
-export function adapterFailureText(driver: AcpAdapterDriver, raw: string | undefined, opts: { cached?: boolean } = {}): string {
+export function adapterFailureText(driver: AcpAdapterDriver, raw: string | undefined, opts: AdapterFailureOptions = {}): string {
   const failure = explainAdapterFailure(driver, raw, opts);
   return failure.detail !== '' ? `${failure.message}（技术细节：${failure.detail}）` : failure.message;
 }
@@ -466,6 +480,7 @@ interface HandshakeOutcome {
   ok: boolean;
   version?: string;
   error?: string;
+  exitCode?: number | null;
 }
 
 /** 起一次适配器做 ACP initialize 握手，拿到能力后进程组收尾。 */
@@ -476,10 +491,7 @@ async function handshake(launch: { cmd: string; args: string[] }, opts: { cwd: s
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
-  let stderr = '';
-  proc.stderr.on('data', (chunk: Buffer | string) => {
-    stderr = (stderr + chunk.toString()).slice(-4_000);
-  });
+  const stderrTail = collectTail(proc.stderr);
   proc.stdout.on('error', () => undefined);
   let spawnError: unknown;
   let exitCode: number | null | undefined;
@@ -500,11 +512,11 @@ async function handshake(launch: { cmd: string; args: string[] }, opts: { cwd: s
     const init = await client.initialize();
     outcome = { ok: true, ...(typeof init.agentInfo?.version === 'string' ? { version: init.agentInfo.version } : {}) };
   } catch (error) {
-    await withinMs(exited, 300);
+    const [, stderr] = await Promise.all([withinMs(exited, 300), stderrTail()]);
     const code = (spawnError as NodeJS.ErrnoException | undefined)?.code;
     const base = code === 'ENOENT' ? `未找到可执行文件：${launch.cmd}` : opts.signal.aborted ? '预热已停止或超时' : error instanceof Error ? error.message : String(error);
     const tail = stderr.trim().slice(-1_500);
-    outcome = { ok: false, error: `${base}${exitCode !== undefined && exitCode !== null ? `（退出码 ${exitCode}）` : ''}${tail !== '' ? `\n[stderr] ${tail}` : ''}` };
+    outcome = { ok: false, exitCode, error: `${base}${exitCode !== undefined && exitCode !== null ? `（退出码 ${exitCode}）` : ''}${tail !== '' ? `\n[stderr] ${tail}` : ''}` };
   } finally {
     opts.signal.removeEventListener('abort', onAbort);
   }
@@ -543,7 +555,8 @@ export async function warmAdapter(driver: AcpAdapterDriver, opts: AdapterWarmupO
       if (check.ok) {
         return finish({ ok: true, downloaded: false, ...(check.version !== undefined ? { version: check.version } : {}), message: `${info.label} 适配器 ${info.version} 已在本机缓存，可以离线启动。` });
       }
-      if (signal.aborted) return finish({ ok: false, downloaded: false, ...explainAdapterFailure(driver, check.error, { cached: true }) });
+      const failure = explainAdapterFailure(driver, check.error, { cached: true, exitCode: check.exitCode });
+      if (signal.aborted || failure.reason === 'local-launch' || failure.reason === 'npx-missing') return finish({ ok: false, downloaded: false, ...failure });
       // 缓存坏了：只删这个规格自己的 npx 目录，再走下载
       fs.rmSync(before.status.dir, { recursive: true, force: true });
     }
@@ -562,7 +575,7 @@ export async function warmAdapter(driver: AcpAdapterDriver, opts: AdapterWarmupO
     polling = false;
     await poll;
     if (!outcome.ok) {
-      const failure = explainAdapterFailure(driver, timeout.signal.aborted ? `${outcome.error ?? ''} 预热超时` : outcome.error);
+      const failure = explainAdapterFailure(driver, timeout.signal.aborted ? `${outcome.error ?? ''} 预热超时` : outcome.error, { exitCode: outcome.exitCode });
       return finish({ ok: false, downloaded: true, ...failure });
     }
     progress({ phase: 'verifying' });

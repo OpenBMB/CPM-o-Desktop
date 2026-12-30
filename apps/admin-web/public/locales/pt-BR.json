@@ -1169,6 +1169,7 @@
           "integrity": "Os arquivos baixados falharam na verificação de integridade",
           "node": "Node.js está muito antigo (é necessário 22 ou mais recente)",
           "npx-missing": "npx não encontrado (instale o Node.js 22 ou mais recente)",
+          "local-launch": "Um comando necessário para iniciar o adaptador não foi encontrado. Verifique a instalação e o caminho do executável",
           "cache-broken": "O adaptador em cache não inicia (pode estar danificado)",
           "unknown": "O adaptador não iniciou"
         },
