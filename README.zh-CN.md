@@ -148,13 +148,13 @@ CPM-o Desktop 通过异步消息总线将实时对话与任务执行分开。后
   <tr>
     <td width="50%" valign="top">
 
-https://github.com/user-attachments/assets/985834ef-94cb-404c-bc31-2157f89417e5
+
 
 <p><b>日常使用</b>：在桌面端与 MiniCPM-o 5.5 对话：边听边说、随时打断、语音分派任务。</p>
 </td>
 <td width="50%" valign="top">
 
-https://github.com/user-attachments/assets/6e38e0f3-2389-4067-b491-9018fe88b89b
+
 
 <p><b>用语音改代码</b>：「把背景里的山换成海滩，再加几棵椰子树。」MiniCPM-o 5.5 应声后，将修改要求交给本机的编程 Agent。它修改动画时，你可以继续对话，也可以在 <a href="docs/coding-front-door.md">Coding 前台</a>查看转写、代码差异和终端输出。</p>
 </td>
@@ -169,13 +169,13 @@ https://github.com/user-attachments/assets/6e38e0f3-2389-4067-b491-9018fe88b89b
   <tr>
     <td width="50%" valign="top">
 
-https://github.com/user-attachments/assets/3d8695e7-1332-4d69-96ff-feec76f5e4ef
+
 
 <p><b>手势控制扫地机</b>：视频模式下连续手势识别，按设定手势自动控制扫地机。</p>
 </td>
 <td width="50%" valign="top">
 
-https://github.com/user-attachments/assets/85f3a71b-4f54-4479-89cb-bbce8528ce3e
+
 
 <p><b>宇树机器人：前进与后退</b>：与 MiniCPM-o 5.5 全双工语音对话，控制机器人前进与后退。</p>
 </td>
