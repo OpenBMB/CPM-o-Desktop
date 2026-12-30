@@ -185,7 +185,7 @@ describe('P1-2 档位 extraArgs：ACP 模式传进去，与安全参数冲突的
       '--patch', '/c/dsh-policy.yml',
       '--verbose',
     ]);
-    expect(planAcpLaunch('claude', { configDir: '/c', extraArgs: ['--hide-claude-auth'] }).args).toEqual(['-y', '@agentclientprotocol/claude-agent-acp@0.85.0', '--hide-claude-auth']);
+    expect(planAcpLaunch('claude', { configDir: '/c', extraArgs: ['--hide-claude-auth'] }).args).toEqual(['-y', '@agentclientprotocol/claude-agent-acp@0.117.0', '--hide-claude-auth']);
   });
 
   it('真运行（grok ACP）：保留的 extraArgs 进了命令行、冲突项没进，结果里注明', async () => {

@@ -3980,7 +3980,7 @@
       },
       "coding-agent.maxFollowUpRounds": {
         "label": "Rodadas de acompanhamento",
-        "help": "Pedidos que você adiciona enquanto o agente está em execução são entregues a ele após o fim do turno atual; no máximo esta quantidade de rodadas extras."
+        "help": "Agentes compatíveis podem receber texto durante a rodada atual. Este limite vale apenas para rodadas extras. Defina 0 para desativá-las."
       },
       "coding-agent.worktreeRoot": {
         "label": "Diretório de worktrees",

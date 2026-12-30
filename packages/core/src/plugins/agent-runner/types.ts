@@ -9,6 +9,9 @@
 
 import type { AgentRunOrigin } from '@cpmo/protocol';
 
+/** 运行中按序接收追加指令。deliver 返回 false 时留到轮末；退订时等待已发请求确认。 */
+export type SubscribeFollowUps = (deliver: (message: string) => Promise<boolean>) => () => Promise<void>;
+
 /** 子智能体的权限策略（由用户权限档位 cautious / standard / hands-off 映射而来）。 */
 export type AgentPermissionPolicy =
   /** 谨慎：子智能体的每个权限请求都转给用户确认。 */

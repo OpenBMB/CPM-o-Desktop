@@ -153,6 +153,7 @@ export async function runAcpMode(scope: RunScope): Promise<AgentRunOutcome> {
       env,
       prompt: scope.task,
       ...(spec.images !== undefined ? { images: spec.images } : {}),
+      ...(spec.subscribeFollowUps !== undefined ? { subscribeFollowUps: spec.subscribeFollowUps } : {}),
       onEvent: scope.emit,
       signal: signal.signal,
       ...(spec.resumeSessionId !== undefined ? { resumeSessionId: spec.resumeSessionId } : {}),

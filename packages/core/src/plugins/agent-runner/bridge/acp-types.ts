@@ -12,6 +12,7 @@ export const ACP_METHODS = {
   sessionLoad: 'session/load',
   sessionResume: 'session/resume',
   sessionPrompt: 'session/prompt',
+  sessionSteering: '_session/steering',
   sessionSetMode: 'session/set_mode',
   sessionCancel: 'session/cancel',
   sessionUpdate: 'session/update',
@@ -59,6 +60,7 @@ export interface AcpAuthMethod {
 
 export interface AcpInitializeResponse {
   protocolVersion: number;
+  _meta?: { steering?: { supported?: boolean } };
   agentCapabilities?: AcpAgentCapabilities;
   authMethods?: AcpAuthMethod[];
   agentInfo?: AcpImplementation | null;

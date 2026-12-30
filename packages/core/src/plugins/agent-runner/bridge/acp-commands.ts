@@ -52,9 +52,9 @@ export interface AcpAgentCommand {
   note: string;
 }
 
-/** 适配器钉死版本（几乎每天发版，且 v2 会有破坏性变更）。 */
-export const CLAUDE_ACP_ADAPTER = '@agentclientprotocol/claude-agent-acp@0.85.0';
-export const CODEX_ACP_ADAPTER = '@agentclientprotocol/codex-acp@2.1.1';
+/** 固定支持 steering 的版本：Claude 默认在下一个工具边界接收，Codex 支持空闲时返回 promptRequired。 */
+export const CLAUDE_ACP_ADAPTER = '@agentclientprotocol/claude-agent-acp@0.117.0';
+export const CODEX_ACP_ADAPTER = '@agentclientprotocol/codex-acp@2.4.0';
 
 export const ACP_AGENT_COMMANDS: Readonly<Record<AcpAgentProfile, AcpAgentCommand>> = {
   grok: {

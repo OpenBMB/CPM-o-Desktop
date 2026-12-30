@@ -130,7 +130,7 @@ export const codingAgentConfigSpec = defineConfigSpec({
     currentWorkspaceId: { label: '当前工作区', help: '语音委派没点名工作区时用它（在 coding 前台左栏的工作区菜单里设为当前）。留空 = 只登记了一个时用那一个，否则跑在临时目录。', tier: 'advanced' },
     sessionReuseMinutes: { label: '续接窗口（分钟）', help: '同一工作区里，多久以内的上一次 agent 会话会被自动续接（说「新开一个」则总是新开）。0 = 每次都新开。', tier: 'common' },
     summaryMaxChars: { label: '口播摘要字数上限', help: 'agent 每轮结尾那句念给你听的总结最多多少字。', tier: 'advanced' },
-    maxFollowUpRounds: { label: '追加补跑轮数', help: 'agent 正在跑时你补充的要求，在本轮结束后接着交给它；最多补跑几轮。', tier: 'advanced' },
+    maxFollowUpRounds: { label: '追加补跑轮数', help: '支持实时追加的 agent 可在当前轮接收文字。这里限制额外执行的轮数，设为 0 关闭补跑。', tier: 'advanced' },
     worktreeRoot: { label: 'worktree 目录', help: 'worktree 隔离的工作区把每个会话的 worktree 建在这里。留空 = 数据目录下的 coding-worktrees。', tier: 'advanced' },
     extraInstructions: { label: '给 agent 的额外说明', help: '附在每轮运行说明末尾（例如「改完跑一遍单测」）。', tier: 'advanced' },
     delegateAgentParam: {
@@ -1127,13 +1127,17 @@ export class CodingAgentCenter extends ConfigurablePlugin<typeof codingAgentConf
    * 不是语音委派 / 开关关着 / 照片库没装载时为空。
    */
   private async pendingPhotos(voiceSessionId: string | undefined, signal: AbortSignal): Promise<Array<{ id: string; width: number; height: number; path: string }>> {
-    if (voiceSessionId === undefined || !this.photoToolEnabled()) return [];
-    const album = this.ctx.get('photoAlbum');
-    if (album === undefined) return [];
+    if (voiceSessionId === undefined || !this.photoToolEnabled() || !this.ctx.get('photoAlbum')) return [];
     const started = Date.now();
     while (!signal.aborted && Date.now() - started < PHOTO_IN_FLIGHT_WAIT_MS && this.store.photoCallInFlight(voiceSessionId, started - PHOTO_IN_FLIGHT_WAIT_MS)) {
       await new Promise((resolve) => setTimeout(resolve, PHOTO_IN_FLIGHT_POLL_MS));
     }
+    return this.readyPhotos(voiceSessionId);
+  }
+
+  private readyPhotos(voiceSessionId: string): Array<{ id: string; width: number; height: number; path: string }> {
+    const album = this.ctx.get('photoAlbum');
+    if (album === undefined) return [];
     const handed = this.store.photosHandedOver(voiceSessionId);
     const since = Date.now() - PHOTO_ATTACH_WINDOW_MS;
     return album
@@ -1328,6 +1332,14 @@ export class CodingAgentCenter extends ConfigurablePlugin<typeof codingAgentConf
           ...(task.sessionId !== undefined ? { sessionId: task.sessionId } : {}),
           displayTask: request,
           signal: io.signal,
+          subscribeFollowUps: (deliver) => io.watchMailbox(async (message) => {
+            // 纯文字可以随时追加；拍摄中或待交付的照片仍和说明一起走普通 prompt。
+            const sid = turn.voiceSessionId;
+            if (sid !== undefined && this.photoToolEnabled()) {
+              if (this.store.photoCallInFlight(sid, Date.now() - PHOTO_IN_FLIGHT_WAIT_MS) || this.readyPhotos(sid).length > 0) return false;
+            }
+            return deliver(message);
+          }),
           ...(session.providerSessionId !== undefined ? { resumeSessionId: session.providerSessionId } : {}),
           // 权限档：工作区单独设了用它，否则用 coding 前台自己的（默认 auto：只问高风险）——不跟全局 permission.tier
           permissionTier: plan.workspace?.permissionTier ?? this.config.permissionTier,
@@ -1354,8 +1366,9 @@ export class CodingAgentCenter extends ConfigurablePlugin<typeof codingAgentConf
           throw new BrainExecutorFailure(`${label}：${result.error ?? reason}`, `${label}这次没做完：${reason.slice(0, 60)}`);
         }
         text = result.resultText ?? '';
+        if (round >= this.config.maxFollowUpRounds) break; // 留给 brain 收尾时报告未送达的条数
         const more = io.takeMailbox();
-        if (more.length === 0 || round >= this.config.maxFollowUpRounds) break;
+        if (more.length === 0) break;
         prompt = more.join('\n');
         request = prompt;
         text = '';

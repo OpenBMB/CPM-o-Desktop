@@ -7,8 +7,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AgentBridgeHandlers, AgentEvent, AgentRunIdentity } from '../types';
+import type { AgentBridgeHandlers, AgentEvent, AgentRunIdentity, SubscribeFollowUps } from '../types';
 import { AcpClient } from './acp-client';
+import { CLAUDE_ACP_ADAPTER, CODEX_ACP_ADAPTER } from './acp-commands';
 import type { AcpPermissionHint } from './agent-policy';
 import { collectTail, removeLaunchFiles, shutdownProcess, writeLaunchFiles, type AgentProcess, type AgentSpawn } from './acp-spawn';
 import type { AcpImplementation, AcpMcpServer } from './acp-types';
@@ -60,7 +61,7 @@ export interface AcpLaunch {
 }
 
 export interface AcpRunTimeouts {
-  /** initialize / session/new|load|resume。缺省 60s（npx 首次下载适配器可能更久，可调大）。 */
+  /** initialize / session/new|load|resume / steering。缺省 60s（npx 首次下载适配器可能更久，可调大）。 */
   requestMs?: number;
   permissionMs?: number;
   questionMs?: number;
@@ -83,6 +84,7 @@ export interface AcpRunOptions {
   /** 子进程基础环境（调用方按白名单组装）；launch.env 覆盖其上。 */
   env: Record<string, string>;
   prompt: string;
+  subscribeFollowUps?: SubscribeFollowUps;
   /**
    * 随 prompt 附的图片（本机文件）：agent 声明 promptCapabilities.image 时作为 ACP image 块跟在文字后面；
    * 不支持 / 文件读不了 / 太大时不附，只记一条提示（调用方应在文字里同时给出路径，agent 可自己打开）。
@@ -271,8 +273,14 @@ export async function runAcpAgent(opts: AcpRunOptions): Promise<AcpRunResult> {
     let cancelledByUs = false;
     const imageBlocks = promptImageBlocks(opts.images ?? [], caps.promptCapabilities?.image === true, warnings);
     const turn = client.prompt(sid, opts.prompt, imageBlocks);
-    turn.catch(() => undefined);
-    let result = await raceAbort(turn, abort.signal).catch(async (err: unknown) => {
+    // 老版 codex-acp 也声明 supported，却忽略 idleBehavior。只对验证过的适配器启用。
+    const adapter = agentInfo && `${agentInfo.name}@${agentInfo.version}`;
+    const canSteer = init._meta?.steering?.supported === true && (adapter === CODEX_ACP_ADAPTER || adapter === CLAUDE_ACP_ADAPTER);
+    const stopSteering = canSteer ? opts.subscribeFollowUps?.((message) => client.steer(sid, message, abort.signal)) : undefined;
+    // 两种回执可能交错到达。收尾等在途请求，取消则连同等待一起中止。
+    const settledTurn = stopSteering ? turn.finally(stopSteering) : turn;
+    settledTurn.catch(() => undefined);
+    let result = await raceAbort(settledTurn, abort.signal).catch(async (err: unknown) => {
       if (!(err instanceof RunCancelled)) throw err;
       cancelledByUs = true;
       client.cancel(sid);

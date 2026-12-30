@@ -236,7 +236,7 @@ describe('子智能体检测网关（就绪清单 / 设置页卡片）', () => {
     const acp = acpList.find((item) => item.name === 'codex');
     expect(acp).toMatchObject({ mode: 'acp', modeExplicit: false, viaNpx: true, approvals: true, questions: 'mcp' });
     expect(acpList.find((item) => item.name === 'claude')).toMatchObject({ mode: 'acp', modeExplicit: false, viaNpx: true, approvals: true, questions: 'mcp' });
-    if (acp?.found === true) expect(acp.version).toContain('@agentclientprotocol/codex-acp@2.1.1');
+    if (acp?.found === true) expect(acp.version).toContain('@agentclientprotocol/codex-acp@2.4.0');
     expect(acp?.installHint).toContain('npx');
   });
 });

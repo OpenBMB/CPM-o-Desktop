@@ -10,7 +10,7 @@ import type { ResolvedAgentProfile } from './profiles';
 import type { AgentRunLog } from './run-log';
 import type { RunSecrets } from './run-secrets';
 import type { EventAccumulator } from './run-support';
-import type { AgentBridgeHandlers, AgentEvent, AgentPermissionPolicy, AgentRunIdentity } from './types';
+import type { AgentBridgeHandlers, AgentEvent, AgentPermissionPolicy, AgentRunIdentity, SubscribeFollowUps } from './types';
 
 export interface AgentRunSpec {
   executor: ExecutorService;
@@ -28,6 +28,7 @@ export interface AgentRunSpec {
   /** 用户登记的受信目录：跳过「自动执行的项目配置」启动前拦截。 */
   trustedWorkspace?: boolean;
   resumeSessionId?: string;
+  subscribeFollowUps?: SubscribeFollowUps;
   /** 随任务附的图片（只有 ACP 模式会附，见 AgentRunOptions.images）。 */
   images?: ReadonlyArray<{ path: string; mimeType: string }>;
   /** center 级回调（策略 + user-prompt）；等用户期间经 registerPause 登记的函数暂停超时。 */

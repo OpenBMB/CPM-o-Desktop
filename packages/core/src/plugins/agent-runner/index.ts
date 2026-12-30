@@ -64,7 +64,7 @@ import { finalStatus, liveSummary, RUN_RESULT_STORE_MAX_BYTES, RUN_TASK_TEXT_MAX
 import { executeAgentRun } from './runner';
 import { createUserHandlers, type RunWaitHandle } from './user-handlers';
 import { resolveWorkdir, RunCancelledError, RunSlots } from './slots';
-import type { AgentBridgeHandlers, AgentEvent, AgentRunIdentity } from './types';
+import type { AgentBridgeHandlers, AgentEvent, AgentRunIdentity, SubscribeFollowUps } from './types';
 
 declare module 'cordis' {
   interface Context {
@@ -127,6 +127,8 @@ export interface AgentRunOptions {
   workdir?: string;
   /** 续接上一次运行的会话。 */
   resumeSessionId?: string;
+  /** 支持运行中追加的 ACP 适配器在发出 prompt 后订阅。 */
+  subscribeFollowUps?: SubscribeFollowUps;
   /** 外部取消（工具上下文的中止信号等）。 */
   signal?: AbortSignal;
   /** 任务正文的展示版（列表 / 详情 / 入库用；不含 run_agent 自动补在前面的运行时上下文）。缺省用 task。 */
@@ -477,6 +479,7 @@ export class AgentRunnerCenter extends ConfigurablePlugin<typeof agentRunnerConf
         bridge: this.mcpBridge(),
         ...(options.resumeSessionId !== undefined ? { resumeSessionId: options.resumeSessionId } : {}),
         ...(options.images !== undefined && options.images.length > 0 ? { images: options.images } : {}),
+        ...(options.subscribeFollowUps !== undefined ? { subscribeFollowUps: options.subscribeFollowUps } : {}),
       });
       result = {
         ...base,

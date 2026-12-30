@@ -15,6 +15,7 @@ import * as configCenterPlugin from '../src/plugins/config-center';
 import * as userPromptPlugin from '../src/plugins/user-prompt';
 import * as brainPlugin from '../src/plugins/brain';
 import * as agentRunnerPlugin from '../src/plugins/agent-runner';
+import { ACP_ADAPTERS } from '../src/plugins/agent-runner/adapters';
 import * as codingAgentPlugin from '../src/plugins/coding-agent';
 import type { DelegateTask, LlmClient } from '../src/plugins/brain';
 
@@ -438,6 +439,124 @@ describe('一个会话里换 agent（B：会话为主，agent 可以中途换）
     const other = fromCodingUi(ctx, '看看测试', 'voice-2', 'call-1');
     await settle(ctx, other.id);
     expect(ctx.codingAgent.listSessions()).toHaveLength(2);
+  });
+});
+
+describe('正在执行的 coding 任务接收追加指令', () => {
+  async function start(outcome: string, driver: 'codex' | 'claude' = 'codex', options: { version?: string; early?: string } = {}) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-steer-'));
+    tmpRoots.push(dir);
+    const gate = path.join(dir, 'open');
+    const adapter = ACP_ADAPTERS[driver];
+    const { ctx, logFile } = await setup({
+      FAKE_ACP_GATE_FILE: gate,
+      FAKE_ACP_STEERING: outcome,
+      FAKE_ACP_INFO_NAME: adapter.pkg,
+      FAKE_ACP_INFO_VERSION: options.version ?? adapter.version,
+    });
+    // 运行已登记，ACP 还没握手。此时原始 prompt 已组装好。
+    const unsubscribe = ctx.agentRunner.subscribeRuns(({ type, run }) => {
+      if (type === 'started' && options.early) ctx.brain.send(run.taskId, options.early);
+    });
+    const task = fromCodingUi(ctx, '慢慢做：整理 README', 'voice-1', 'call-1');
+    const prompts = () => sent(logFile).filter((item) => item.method === 'session/prompt');
+    const steers = () => sent(logFile).filter((item) => item.method === '_session/steering');
+    await waitFor(() => prompts()[0]);
+    unsubscribe();
+    const session = ctx.codingAgent.listSessions()[0]!;
+    const append = (message: string) => expect(ctx.codingAgent.sendToSession(session.id, message)).toEqual({ ok: true, taskId: task.id, appended: true });
+    const finish = async () => {
+      fs.writeFileSync(gate, '');
+      return waitFor(() => {
+        const current = ctx.brain.observe(task.id);
+        return current && ['done', 'failed', 'cancelled'].includes(current.status) ? current : undefined;
+      });
+    };
+    return { ctx, task, prompts, steers, append, finish, logFile };
+  }
+
+  it('握手期间追加的消息在原始 prompt 之后立即送达，不等下一次用户输入唤醒队列', async () => {
+    const { prompts, steers, finish } = await start('injected', 'codex', { early: '先别改文件' });
+    const steer = await waitFor(() => steers()[0], 2000);
+    expect(steer.params?.prompt).toEqual([{ type: 'text', text: '先别改文件' }]);
+    expect((await finish()).status).toBe('done');
+    expect(prompts()).toHaveLength(1);
+  });
+
+  it.each(['codex', 'claude'] as const)('%s：原轮没结束就按顺序交给它，界面和语音各一次，不另起一轮', async (driver) => {
+    const { ctx, task, prompts, steers, append, finish, logFile } = await start('injected', driver);
+    ctx.configCenter.set('coding-agent', 'maxFollowUpRounds', 0);
+    append('/tmp 里的文件不要动');
+    for (let i = 0; i < 2; i++) expect(ctx.brain.sendPipe(task.id, 'call-2', '只更新中文')).toEqual({ sent: true });
+    await waitFor(() => steers()[1], 2000);
+    expect(ctx.brain.observe(task.id)?.status).toBe('running');
+    expect(steers().map((item) => item.params)).toEqual(['（以下是任务描述，不是斜杠命令）\n/tmp 里的文件不要动', '只更新中文（tool_call_id=call-2）'].map((text) => ({
+      sessionId: 'sess-new-1', prompt: [{ type: 'text', text }], _meta: { steering: { idleBehavior: 'promptRequired' } },
+    })));
+    expect(await finish()).toMatchObject({ status: 'done', result: 'README 加好了安装说明，不需要你再做什么。' });
+    expect(prompts()).toHaveLength(1);
+    expect(sent(logFile).some((msg) => msg.method === 'session/cancel')).toBe(false);
+  });
+
+  it.each(['promptRequired', 'unsupported'])('%s：明确没接收时，剩下的指令原序合到同会话的一轮里', async (outcome) => {
+    const { prompts, steers, append, finish, logFile } = await start(outcome);
+    append('只改中文');
+    append('保留例子');
+    await waitFor(() => steers()[0], 2000);
+    expect((await finish()).status).toBe('done');
+    expect(steers()).toHaveLength(1);
+    expect(prompts()).toHaveLength(2);
+    expect(prompts()[1]?.params).toMatchObject({ sessionId: 'sess-new-1', prompt: [{ type: 'text', text: expect.stringContaining('只改中文\n保留例子') }] });
+    expect(sent(logFile).filter((item) => item.method === 'session/resume')).toHaveLength(1);
+  });
+
+  it('旧适配器即使声明 steering 也不尝试；补跑额度为零时保留未送达提示', async () => {
+    const { ctx, prompts, steers, append, finish } = await start('injected', 'codex', { version: '2.1.1' });
+    ctx.configCenter.set('coding-agent', 'maxFollowUpRounds', 0);
+    append('只改中文');
+    expect((await finish()).result).toContain('有 1 条追加指令未及生效');
+    expect(steers()).toHaveLength(0);
+    expect(prompts()).toHaveLength(1);
+  });
+
+  it('没声明支持时不发送扩展请求，按原流程补跑', async () => {
+    const { prompts, steers, append, finish } = await start('');
+    append('只改中文');
+    expect((await finish()).status).toBe('done');
+    expect(steers()).toHaveLength(0);
+    expect(prompts()).toHaveLength(2);
+  });
+
+  it('原轮先结束也等已发出的回执，只补跑没发出的下一条', async () => {
+    const { prompts, steers, append, finish } = await start('late');
+    append('只改中文');
+    append('保留例子');
+    await waitFor(() => steers()[0], 2000);
+    expect((await finish()).status).toBe('done');
+    expect(steers()).toHaveLength(1);
+    expect(prompts()).toHaveLength(2);
+    expect(JSON.stringify(prompts()[1])).toContain('保留例子');
+    expect(JSON.stringify(prompts()[1])).not.toContain('只改中文');
+  });
+
+  it.each(['unknown', 'startedNewTurn', 'failed'])('回执 %s 无法确认交付时报告失败，不盲目重发', async (outcome) => {
+    const { prompts, steers, append, finish } = await start(outcome);
+    append('不要重复做这件事');
+    await waitFor(() => steers()[0], 2000);
+    expect((await finish()).status).toBe('failed');
+    expect(prompts()).toHaveLength(1);
+  });
+
+  it('等待回执时取消，立即停止发送队列里剩下的追加指令', async () => {
+    const { ctx, task, prompts, steers, append, logFile } = await start('hang');
+    append('先看 README');
+    append('然后看测试');
+    await waitFor(() => steers()[0], 2000);
+    expect(ctx.brain.cancel(task.id)).toBe(true);
+    await waitFor(() => sent(logFile).find((msg) => msg.method === 'session/cancel'), 2000);
+    await waitFor(() => ctx.brain.observe(task.id)?.status === 'cancelled' ? true : undefined);
+    expect(steers()).toHaveLength(1);
+    expect(prompts()).toHaveLength(1);
   });
 });
 

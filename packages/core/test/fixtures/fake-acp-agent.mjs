@@ -246,6 +246,7 @@ function onMessage(msg) {
       }
       return respond(id, {
         protocolVersion: scenario === 'bad-version' ? 99 : 1,
+        ...(env.FAKE_ACP_STEERING ? { _meta: { steering: { supported: true } } } : {}),
         agentCapabilities: {
           loadSession: env.FAKE_ACP_LOAD === '1',
           mcpCapabilities: { http: true, sse: false },
@@ -263,6 +264,10 @@ function onMessage(msg) {
         ...(env.FAKE_ACP_INITIAL_MODE ? { modes: { currentModeId: env.FAKE_ACP_INITIAL_MODE, availableModes: [{ id: 'default', name: 'Default' }, { id: env.FAKE_ACP_INITIAL_MODE, name: env.FAKE_ACP_INITIAL_MODE }] } } : {}),
       });
     case 'session/set_mode':
+      if (env.FAKE_ACP_SET_MODE === 'mismatch') {
+        update(params.sessionId, { sessionUpdate: 'current_mode_update', currentModeId: 'auto' });
+        return respond(id, {});
+      }
       if (env.FAKE_ACP_SET_MODE === '1') return respond(id, {});
       if (env.FAKE_ACP_SET_MODE === 'fail') return fail(id, -32602, `Mode ${params.modeId} is not available in this session`);
       return fail(id, -32601, `Method not found: ${method}`);
@@ -277,12 +282,30 @@ function onMessage(msg) {
     case 'session/prompt':
       void onPrompt(id, params);
       return;
-    case 'session/cancel':
+    case '_session/steering': {
+      const outcome = env.FAKE_ACP_STEERING;
+      if (!outcome || outcome === 'unsupported') return fail(id, -32601, 'Method not found');
+      if (outcome === 'hang') return;
+      if (outcome === 'late') {
+        // 原轮先结束，已发出的追加稍后才收到确认。
+        respond(pendingPrompt.id, { stopReason: 'end_turn' });
+        pendingPrompt = undefined;
+        setTimeout(() => respond(id, { outcome: 'injected' }), 100);
+        return;
+      }
+      return respond(id, { outcome, ...(outcome === 'promptRequired' ? { reason: 'noRunningTurn' } : {}) });
+    }
+    case 'session/cancel': {
       if (env.FAKE_ACP_IGNORE_CANCEL === '1' || pendingPrompt === undefined) return;
-      say(pendingPrompt.sessionId, ' [cancelled]');
-      respond(pendingPrompt.id, { stopReason: 'cancelled' });
+      const cancelled = pendingPrompt;
       pendingPrompt = undefined;
+      // 同一块 stdin 里可能先到审批回执、再到 cancel，让前一条回执的 await 先恢复。
+      queueMicrotask(() => {
+        say(cancelled.sessionId, ' [cancelled]');
+        respond(cancelled.id, { stopReason: 'cancelled' });
+      });
       return;
+    }
     default:
       if (id !== undefined) fail(id, -32601, `Method not found: ${method}`);
   }
