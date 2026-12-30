@@ -321,7 +321,9 @@ interface RunContext {
   emit: (event: CuaEvent) => void;
   overlay: (event: CuaOverlayEvent) => void;
   signal: AbortSignal | undefined;
-  refs: Map<string, Found>;
+  /** 引用编号与查询跨画面保留，定位结果只属于当前画面。 */
+  refQueries: Map<string, string>;
+  refPoints: Map<string, Found>;
   screen: CuaHelperObserveResult | undefined;
   shot: CuaScreenshot | undefined;
   elements: CuaHelperElement[];
@@ -343,6 +345,14 @@ interface RunContext {
   firstStepAt: number | undefined;
   /** 各步执行耗时（ms，写日志用）。 */
   stepTimes: string[];
+}
+
+function setScreen(ctx: RunContext, screen: CuaHelperObserveResult | undefined): void {
+  ctx.screen = screen;
+  ctx.shot = screen?.screenshot;
+  ctx.elements = (screen?.elements ?? []).slice(0, ELEMENT_TABLE_SIZE);
+  ctx.refPoints.clear();
+  ctx.lastFound = undefined;
 }
 
 function overlayEvent(partial: Record<string, unknown>): CuaOverlayEvent {
@@ -506,7 +516,8 @@ export class CuaRunner {
       emit,
       overlay,
       signal,
-      refs: new Map(),
+      refQueries: new Map(),
+      refPoints: new Map(),
       screen,
       shot: screen?.screenshot,
       elements: (screen?.elements ?? []).slice(0, ELEMENT_TABLE_SIZE),
@@ -539,12 +550,6 @@ export class CuaRunner {
     const planned: string[] = [];
     const stepTimes: string[] = [];
     let executedAny = false;
-
-    const setScreen = (value: CuaHelperObserveResult | undefined): void => {
-      ctx.screen = value;
-      ctx.shot = value?.screenshot;
-      ctx.elements = (value?.elements ?? []).slice(0, ELEMENT_TABLE_SIZE);
-    };
 
     try {
       for (let round = 1; round <= maxRounds; round += 1) {
@@ -672,7 +677,7 @@ export class CuaRunner {
         // 下一轮：看新屏幕，把新画面作为一条 user 消息接在后面，模型据此决定下一步
         const before = ctx.screen;
         const fresh = await this.deps.observe({ fresh: true });
-        setScreen(fresh);
+        setScreen(ctx, fresh);
         if (fresh !== undefined) {
           if (screenUnchanged(before, fresh)) {
             commandMessages.push({ role: 'user', content: locale === 'en' ? NO_CHANGE_NOTE_EN : NO_CHANGE_NOTE });
@@ -780,7 +785,8 @@ export class CuaRunner {
       emit: options.emit,
       overlay,
       signal: internal.signal,
-      refs: new Map(),
+      refQueries: new Map(),
+      refPoints: new Map(),
       screen: undefined,
       shot: undefined,
       elements: [],
@@ -799,11 +805,6 @@ export class CuaRunner {
       doneLabels: [],
       firstStepAt: undefined,
       stepTimes: [],
-    };
-    const setScreen = (value: CuaHelperObserveResult | undefined): void => {
-      ctx.screen = value;
-      ctx.shot = value?.screenshot;
-      ctx.elements = (value?.elements ?? []).slice(0, ELEMENT_TABLE_SIZE);
     };
     let closed = false;
     /** 最近一次调用的整体成败（从未调用算 ok）。 */
@@ -832,12 +833,10 @@ export class CuaRunner {
         if (ctx.lastActAt !== undefined) {
           // 上次调用做过真实动作：先等界面稳定，再取动作之后的新画面；清掉 lastActAt 让 check 直接用这张
           await this.pause(FRESH_FRAME_WAIT_MS, ctx.lastActionEndedAt);
-          const fresh = await this.deps.observe({ fresh: true });
-          if (fresh !== undefined) setScreen(fresh);
+          setScreen(ctx, await this.deps.observe({ fresh: true }));
           ctx.lastActAt = undefined;
         } else if (ctx.screen === undefined) {
-          const first = await this.deps.observe();
-          if (first !== undefined) setScreen(first);
+          setScreen(ctx, await this.deps.observe());
         }
         if (closed || internal.signal.aborted) {
           lastOk = false;
@@ -1032,28 +1031,7 @@ export class CuaRunner {
         for (const m of matches) {
           if (parsed.verb === 'point' && used > 0) continue;
           const prefix = m[1] ?? '';
-          const descRaw = m[2] ?? m[3];
-          const refKey = m[4];
-          let found: Found | null;
-          if (descRaw !== undefined) {
-            const desc = unescapeQuoted(descRaw);
-            const stored = ctx.refs.get(desc);
-            if (stored !== undefined) {
-              found = stored;
-            } else {
-              found = await ctx.resolver.find(desc, ctx.screen);
-              if (found === null) throw new LineError('not_found', `could not find ${JSON.stringify(desc)} on screen`);
-              this.addRef(ctx, found);
-            }
-          } else if (refKey !== undefined) {
-            found = ctx.refs.get(refKey) ?? null;
-            if (found === null) throw new LineError('unknown_ref', `unknown ref ${refKey}`);
-          } else {
-            found = null;
-          }
-          if (found === null) throw new LineError('not_found', `could not find target in ${JSON.stringify(rawLine)}`);
-          ctx.lastFound = found;
-          this.showFound(ctx, found);
+          const found = await this.resolveTarget(ctx, m);
           out += resolved.slice(pos, m.index ?? 0) + prefix + `${Math.round(found.x)} ${Math.round(found.y)}`;
           pos = (m.index ?? 0) + m[0].length;
           used += 1;
@@ -1078,7 +1056,7 @@ export class CuaRunner {
             ]
           : [[cmd.args.x ?? -1, cmd.args.y ?? -1]];
       for (const [x, y] of pts) {
-        const near = [...ctx.refs.values()].some((f) => Math.abs(f.x - x) <= RAW_TOLERANCE_PX && Math.abs(f.y - y) <= RAW_TOLERANCE_PX);
+        const near = [...ctx.refPoints.values()].some((f) => Math.abs(f.x - x) <= RAW_TOLERANCE_PX && Math.abs(f.y - y) <= RAW_TOLERANCE_PX);
         if (!near) throw new LineError('raw_coords', `${JSON.stringify(rawLine)}: 用 @"描述" 或 find 引用（@tN），不要写原始坐标`);
       }
     }
@@ -1092,15 +1070,33 @@ export class CuaRunner {
     return pxToGlobal(shot, x, y);
   }
 
-  private addRef(ctx: RunContext, found: Found): string {
-    const key = `t${ctx.refs.size + 1}`;
-    ctx.refs.set(key, found);
-    return key;
+  /** act 和 draw 共用引用解析，兼容 @t1 和 @"t1"。 */
+  private async resolveTarget(ctx: RunContext, match: RegExpMatchArray): Promise<Found> {
+    const desc = unescapeQuoted(match[2] ?? match[3] ?? '');
+    const key = match[4] ?? (ctx.refQueries.has(desc) ? desc : undefined);
+    const query = key === undefined ? desc : ctx.refQueries.get(key);
+    if (query === undefined) throw new LineError('unknown_ref', `unknown ref ${key}`);
+    const target = await this.findTarget(ctx, query, key);
+    if (target === null) throw new LineError('not_found', `could not find ${JSON.stringify(query)} on screen`);
+    ctx.lastFound = target.found;
+    return target.found;
+  }
+
+  /** 新画面上第一次用旧引用时，按原查询（含 anchor）重新定位，不给旧坐标兜底。 */
+  private async findTarget(ctx: RunContext, query: string, key?: string): Promise<{ key: string; found: Found } | null> {
+    const screen = ctx.screen;
+    const cached = key === undefined ? undefined : ctx.refPoints.get(key);
+    const found = cached ?? await ctx.resolver.find(query, screen);
+    if (found === null || screen !== ctx.screen) return null;
+    const id = key ?? `t${ctx.refQueries.size + 1}`;
+    ctx.refQueries.set(id, query);
+    ctx.refPoints.set(id, found);
+    this.showFound(ctx, id, found);
+    return { key: id, found };
   }
 
   /** 目标定位后：覆盖层圈选（有框就圈框，没有就圈点）。 */
-  private showFound(ctx: RunContext, found: Found): void {
-    const key = this.addRefKey(ctx, found);
+  private showFound(ctx: RunContext, key: string, found: Found): void {
     const frame = found.frame;
     if (frame !== undefined) {
       const small = frame[2] <= 40 && frame[3] <= 40;
@@ -1118,11 +1114,6 @@ export class CuaRunner {
         }),
       );
     }
-  }
-
-  private addRefKey(ctx: RunContext, found: Found): string {
-    for (const [key, value] of ctx.refs) if (value === found) return key;
-    return this.addRef(ctx, found);
   }
 
   // ─────────────────────────────── 行执行 ───────────────────────────────
@@ -1161,12 +1152,7 @@ export class CuaRunner {
         return;
       }
       case 'inspect': {
-        const fresh = await this.deps.observe({ fresh: true });
-        if (fresh !== undefined) {
-          ctx.screen = fresh;
-          ctx.shot = fresh.screenshot;
-          ctx.elements = (fresh.elements ?? []).slice(0, ELEMENT_TABLE_SIZE);
-        }
+        setScreen(ctx, await this.deps.observe({ fresh: true }));
         return;
       }
       case 'focus': {
@@ -1372,9 +1358,7 @@ export class CuaRunner {
     while (true) {
       const fresh = await this.deps.observe({ fresh: true });
       if (fresh !== undefined) {
-        ctx.screen = fresh;
-        ctx.shot = fresh.screenshot;
-        ctx.elements = (fresh.elements ?? []).slice(0, ELEMENT_TABLE_SIZE);
+        setScreen(ctx, fresh);
         const shot = fresh.screenshot;
         if (shot !== undefined && pending.beforeBase64 !== undefined && shot.base64 !== pending.beforeBase64) return true;
         if (snippet !== '' && (fresh.elements ?? []).some((el) => (el.value ?? '').includes(snippet))) return true;
@@ -1395,13 +1379,12 @@ export class CuaRunner {
     this.emitAction(ctx, step, 'find', label, 'running');
     const startedAt = performance.now();
     const query = anchor !== '' ? `${target}（在「${anchor}」那一行）` : target;
-    const found = await ctx.resolver.find(query, ctx.screen);
-    if (found === null) {
+    const match = await this.findTarget(ctx, query);
+    if (match === null) {
       this.emitAction(ctx, step, 'find', label, 'done', { ms: performance.now() - startedAt });
       return { ok: true, result: { ok: true, found: false, target }, label };
     }
-    const key = this.addRef(ctx, found);
-    this.showFound(ctx, found);
+    const { key, found } = match;
     const gx = found.gx;
     const gy = found.gy;
     this.cursor(ctx, 'move', gx, gy, { label: found.label.slice(0, 40) });
@@ -1447,9 +1430,7 @@ export class CuaRunner {
       if (fresh !== undefined && shot !== undefined) {
         const changed = shot.base64 !== before || (shot.seq !== undefined && beforeSeq !== undefined && shot.seq !== beforeSeq);
         if (changed) {
-          ctx.screen = fresh;
-          ctx.shot = shot;
-          ctx.elements = (fresh.elements ?? []).slice(0, ELEMENT_TABLE_SIZE);
+          setScreen(ctx, fresh);
           return true;
         }
       }
@@ -1502,26 +1483,7 @@ export class CuaRunner {
           const matches = [...resolvedLine.matchAll(REF_RE)];
           for (const m of matches) {
             const prefix = m[1] ?? '';
-            const descRaw = m[2] ?? m[3];
-            const refKey = m[4];
-            let found: Found | null;
-            if (descRaw !== undefined) {
-              const desc = unescapeQuoted(descRaw);
-              found = ctx.refs.get(desc) ?? null;
-              if (found === null) {
-                found = await ctx.resolver.find(desc, ctx.screen);
-                if (found === null) throw new LineError('not_found', `could not find ${JSON.stringify(desc)} on screen`);
-                this.addRef(ctx, found);
-              }
-            } else if (refKey !== undefined) {
-              found = ctx.refs.get(refKey) ?? null;
-              if (found === null) throw new LineError('unknown_ref', `unknown ref ${refKey}`);
-            } else {
-              found = null;
-            }
-            if (found === null) throw new LineError('not_found', `could not find target in ${JSON.stringify(line)}`);
-            ctx.lastFound = found;
-            this.showFound(ctx, found);
+            const found = await this.resolveTarget(ctx, m);
             out += resolvedLine.slice(pos, m.index ?? 0) + prefix + `${Math.round(found.x)} ${Math.round(found.y)}`;
             pos = (m.index ?? 0) + m[0].length;
           }
