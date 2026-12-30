@@ -403,6 +403,7 @@ describe('upsertEntry / removeEntry / applyProviderPreset / 其它', () => {
     expect(o5).toContain('liveModel');
     expect(o5).toContain('mossModel');
     expect(o5).not.toContain('checkpointProfileId');
+    expect(o5).not.toContain('maxSliceNums');
     const live = advancedExcludeOf('voice', voiceDescriptor({ dialect: 'gpt-live' }));
     expect(live).toEqual([...ROLE_ENTRY_MANAGED_FIELDS.voice, ...O5_ONLY_VOICE_FIELDS, ...MOSS_ONLY_VOICE_FIELDS]);
     expect(live).not.toContain('liveVoice');
@@ -411,7 +412,7 @@ describe('upsertEntry / removeEntry / applyProviderPreset / 其它', () => {
     expect(moss).toEqual([...ROLE_ENTRY_MANAGED_FIELDS.voice, ...O5_ONLY_VOICE_FIELDS, ...GPT_LIVE_ONLY_VOICE_FIELDS]);
     expect(moss).not.toContain('mossModel');
     expect(moss).toContain('liveModel');
-    for (const key of ['systemSegments', 'checkpointProfileId', 'unitPolicy', 'nonSpokenScheduling', 'mediaMode', 'queueGate', 'queueDoneTimeoutMs', 'generateAudio']) {
+    for (const key of ['systemSegments', 'checkpointProfileId', 'unitPolicy', 'nonSpokenScheduling', 'mediaMode', 'maxSliceNums', 'queueGate', 'queueDoneTimeoutMs', 'generateAudio']) {
       expect(live, key).toContain(key);
     }
     // 两组互不相交；与条目管的键只许在 refAudioLang 上重合——它既只对 MiniCPM-o 5.5 生效（协议组），又归条目的

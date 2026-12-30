@@ -73,6 +73,7 @@ export const sessionInitEventSchema = z.object({
   type: z.literal('session.init'),
   protocol_version: z.literal('5'),
   input_mode: z.enum(['audio', 'omni']).optional(),
+  max_slice_nums: z.number().int().min(1).max(4).optional(),
   checkpoint_profile_id: z.string().min(1).optional(),
   mode: z.string().default('full_duplex'),
   fc_duplex: z.boolean(),

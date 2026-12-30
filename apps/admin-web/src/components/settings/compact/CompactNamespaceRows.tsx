@@ -49,7 +49,11 @@ export const COMPACT_THEME_STYLE = {
 export function CompactNamespaceRows({ namespace, tier = 'common', only, exclude, enumLabels, focusField, filter, showLocked, dense, hideEmpty = false }: CompactNamespaceRowsProps) {
   const m = useMessages();
   const effectiveEnumLabels = namespace === 'o5-adapter'
-    ? { ...(enumLabels ?? {}), refAudioLang: m.settings.modelsPanel.editor.fields.refAudioLangOptions }
+    ? {
+        ...(enumLabels ?? {}),
+        refAudioLang: m.settings.modelsPanel.editor.fields.refAudioLangOptions,
+        maxSliceNums: { default: m.common.default },
+      }
     : enumLabels;
   const { data, isLoading, error } = useConfig(namespace);
   const rows = useMemo(

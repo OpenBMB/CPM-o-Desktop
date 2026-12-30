@@ -1051,7 +1051,9 @@ describe('e2e 会话中途启用视频（control media.video.on → 经会话切
     const llm = track(await startLlmStub({ delayMs: 6_000 })); // 任务压着：切换那一刻它还在跑
     // 剧本调用只在第 1 条连接下发：新一代连接保持安静，才能断言「上一代的结论没有回填给任何连接」
     const o5 = track(await startO5Stub({ toolCall: DELEGATE_CALL, toolCallOnUnit: 2, toolCallOnConn: 1 }));
-    const { browser, server } = await startStack({ o5Url: o5.url, llmEndpoint: llm.endpoint, brainApiKey: API_KEY });
+    const { browser, server } = await startStack({
+      o5Url: o5.url, llmEndpoint: llm.endpoint, brainApiKey: API_KEY, o5Config: { maxSliceNums: '4' },
+    });
     const { sessionId, delegationId } = await startDelegation(browser, llm);
     expect(browser.firstActive()?.mediaMode).toBe('audio');
     // 浏览器正采集画面：纯音频连接里这些帧不进模型，但 bridge 记着最近一帧——切换后第一拍就带它
@@ -1090,6 +1092,9 @@ describe('e2e 会话中途启用视频（control media.video.on → 经会话切
     // ⑤ 第 2 条连接的 init：任务段带记忆段（recent：没有总览；最近原文里有那次委派调用；后台任务段列出仍在跑的任务）
     const inits = o5.frames.filter((entry) => entry.frame.type === 'session.init');
     expect(inits.map((entry) => entry.conn)).toEqual([1, 2]);
+    expect(inits[0]!.frame.payload).not.toHaveProperty('max_slice_nums');
+    expect(inits[1]!.frame.payload).toHaveProperty('max_slice_nums', 4);
+    expect(units.every((unit) => unit.max_slice_nums === undefined)).toBe(true);
     const segmentsText = (entry: (typeof inits)[number]): string => {
       const payload = (entry.frame as { payload: { system: { segments: Array<{ text?: string }> } } }).payload;
       return payload.system.segments.map((segment) => segment.text ?? '').join('\n');

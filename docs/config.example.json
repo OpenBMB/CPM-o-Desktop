@@ -464,6 +464,7 @@
     "queueGate": true,
     "queueDoneTimeoutMs": 30000,
     "mediaMode": "audio",
+    "maxSliceNums": "default",
     "generateAudio": true,
     "checkpointProfileId": "",
     "unitPolicy": {},

@@ -188,6 +188,7 @@ export const O5_ONLY_VOICE_FIELDS: readonly string[] = [
   'queueGate',
   'queueDoneTimeoutMs',
   'mediaMode',
+  'maxSliceNums',
   'generateAudio',
   'checkpointProfileId',
   'unitPolicy',
