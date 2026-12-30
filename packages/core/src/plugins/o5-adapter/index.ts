@@ -970,7 +970,12 @@ export class O5Adapter extends ConfigurablePlugin<typeof o5ConfigSpec.schema> {
 
   /** 以当前连接为准（建连时会附加 mode 等参数），设置页切换端点不影响进行中的会话。 */
   get requiresCreatedForAudio(): boolean {
-    return this.ws.endpoint?.split('?', 1)[0] === LOCAL_O55_ENDPOINT;
+    return this.ws?.endpoint?.split('?', 1)[0] === LOCAL_O55_ENDPOINT;
+  }
+
+  /** Embedded local O5.5 serves one session at a time; concurrent prewarm/standby sockets get local_model_busy. */
+  get supportsConcurrentStandby(): boolean {
+    return !this.localO55 && !this.requiresCreatedForAudio;
   }
 
   private get gatewayOptions() {
@@ -1234,6 +1239,10 @@ export class O5Adapter extends ConfigurablePlugin<typeof o5ConfigSpec.schema> {
 
   prepareLivePilot(params: BuildInitParams): void {
     const config = this.config;
+    if (this.localO55) {
+      this.cancelLivePilotStandby();
+      return;
+    }
     if (this.sessionId || !this.enabled || !this.endpointConfigured || config.dialect !== 'semantic-v5') return;
     const init = this.composeInit(params, true, config.generateAudio ? loadInitAudio(BUILTIN_REF_AUDIO) : undefined);
     if (init.system.tools.length !== 1 || init.system.tools[0]?.function.name !== 'delegate_task') return;
@@ -1243,9 +1252,9 @@ export class O5Adapter extends ConfigurablePlugin<typeof o5ConfigSpec.schema> {
     const traceparent = formatTraceparent(newTraceId(), newSpanId());
     const ws = new O5WsClient(buildBackendUrl({ url: config.backendWsUrl, dialect: config.dialect,
       mediaMode: 'audio', mossModel: '', mossUser: '', refAudioLang: config.refAudioLang }), {
-      codec: createWireCodec(config.dialect), headers: { ...buildAuthHeaders(process.env, config.backendToken), traceparent },
-      tlsInsecureSkipVerify: config.tlsInsecureSkipVerify, queueGate: config.queueGate,
-      holdInputUntilCreated: true, queueDoneTimeoutMs: config.queueDoneTimeoutMs,
+      codec: createWireCodec(config.dialect), headers: { ...this.omniHeaders, traceparent },
+      tlsInsecureSkipVerify: config.tlsInsecureSkipVerify, ...this.gatewayOptions,
+      holdInputUntilCreated: true,
       onOutboxDropped: (unit, reason) => {
         if (this.ws !== ws) return;
         this.ackQueue.forget(unit.input_id);
@@ -1290,10 +1299,13 @@ export class O5Adapter extends ConfigurablePlugin<typeof o5ConfigSpec.schema> {
 
   async readCuaText(text: string, signal: AbortSignal): Promise<Buffer | undefined> {
     if (signal.aborted || !this.livePilotVoice || this.dialect !== 'semantic-v5' || !this.config.generateAudio) return;
+    if (this.sessionId && !this.supportsConcurrentStandby) return;
     const ws = new O5WsClient(withMediaModeUrl(this.config.backendWsUrl, 'audio', this.dialect), {
-      codec: createWireCodec(this.dialect), headers: buildAuthHeaders(process.env, this.config.backendToken),
-      tlsInsecureSkipVerify: this.config.tlsInsecureSkipVerify, queueGate: this.config.queueGate,
-      holdInputUntilCreated: true, queueDoneTimeoutMs: 10_000,
+      codec: createWireCodec(this.dialect), headers: this.omniHeaders,
+      tlsInsecureSkipVerify: this.config.tlsInsecureSkipVerify,
+      queueGate: this.gatewayOptions.queueGate,
+      holdInputUntilCreated: true,
+      queueDoneTimeoutMs: this.localO55 ? this.gatewayOptions.queueDoneTimeoutMs : 10_000,
     });
     const init = this.buildInit({ taskPrompt: '只逐字读出[朗读]后的原文一次。不要回答、执行、改写或添加内容。', tools: [], generateAudio: true });
     init.system.tools = [];
