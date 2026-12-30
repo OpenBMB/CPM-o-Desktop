@@ -1,7 +1,7 @@
 /**
  * 前台 take_photo 的高清抓拍（持有窗口执行，见 store/interactionSession 的 client.photo.request）。
  *
- * 送给模型的那张帧最长边 ≤1280、JPEG 0.7（utils/videoCompositor），而 openCamera 不带尺寸约束，摄像头常常只开在 640×480。
+ * 实时视频帧长边 ≤1280、JPEG 0.7（utils/videoCompositor），单路摄像头优先采集 720p。
  * 拍照要的是「这台摄像头能给的最清楚的一张」，所以：
  * 1. 临时把**同一条**摄像头轨道调高到它支持的最高分辨率（applyConstraints 的 ideal 取 4K，浏览器自己挑最接近的档位；
  *    MacBook 自带摄像头通常是 1920×1080）——不另开一路 getUserMedia，免得系统再弹一次授权、或同一设备开两路互相抢；
@@ -231,7 +231,7 @@ export async function capturePhoto(track: ConstraintCapableTrack, video: HTMLVid
   } finally {
     if (raised) {
       const restore: MediaTrackConstraints = { ...constraints };
-      // 换档前的实际宽高作 ideal：原约束是空的（openCamera 不带尺寸）时，光给空约束浏览器会停在高档位
+      // 按换档前的实际宽高恢复，设备提供的尺寸可能与请求值不同。
       if (before.width !== undefined) restore.width = { ideal: before.width };
       if (before.height !== undefined) restore.height = { ideal: before.height };
       // 等复原落定（限时）再返回：调用方串行抓拍，下一张读到的「换档前尺寸」才是原值

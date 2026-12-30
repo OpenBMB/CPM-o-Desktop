@@ -398,6 +398,21 @@ describe('摄像头打不开：留下能指路的机器码', () => {
   });
 });
 
+it('单路摄像头优先请求 720p，保留设备选择，也接受 640×480 回退', async () => {
+  const capture = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
+  const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  try {
+    await store.getState().openCamera();
+    expect(capture).toHaveBeenLastCalledWith({ video: size });
+    expect(store.getState().videoSource).toBe('camera');
+    await store.getState().openCamera('cam-1');
+    expect(capture).toHaveBeenLastCalledWith({ video: { ...size, deviceId: { exact: 'cam-1' } } });
+  } finally {
+    capture.mockRestore();
+    store.getState().closeVideo();
+  }
+});
+
 describe('cua surface（桌宠「指令操作」O5 路线）', () => {
   it('浏览器侧不发任何 video.frame：屏幕帧由 core 的 cua 视频帧泵供给，黑帧占位会把真画面顶掉', async () => {
     await store.getState().connect({ muteOnConnect: false, video: true, surface: 'cua' });
