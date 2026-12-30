@@ -1,9 +1,12 @@
+import { once } from 'node:events';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { WebSocket, WebSocketServer } from 'ws';
 import { createAdminServer } from '../src';
-import { prepareInit, upstream } from '../src/o55/gateway';
+import { gateway, prepareInit, upstream } from '../src/o55/gateway';
 import { hubFiles, selectWeights } from '../src/o55/hubs';
 import * as weights from '../src/o55/weights';
 import { promptSteps, resolveWeights } from '../src/o55/weights';
@@ -118,6 +121,109 @@ describe('local MiniCPM-o 5.5', () => {
       expect(await (await fetch(url)).json()).toMatchObject({ data: { phase: 'idle' } });
     } finally {
       await admin.close();
+    }
+  });
+
+  it('returns explicit HTTP status codes on rejected WebSocket upgrades (403/404/503)', async () => {
+    const gw = await gateway({ port: 0, enginePort: 0 });
+    const expectStatus = (url: string, headers?: Record<string, string>) => new Promise<number>((resolve, reject) => {
+      const ws = new WebSocket(url, headers ? { headers } : undefined);
+      ws.once('unexpected-response', (_req, res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      ws.once('open', () => {
+        ws.terminate();
+        reject(new Error('expected upgrade rejection'));
+      });
+      ws.once('error', () => { /* expected after unexpected-response */ });
+    });
+    try {
+      const base = `ws://127.0.0.1:${gw.port}`;
+      // Disallowed Origin -> 403
+      await expect(expectStatus(`${base}/v1/realtime`, { Origin: 'https://example.org' })).resolves.toBe(403);
+      // Wrong pathname -> 404 (even before ready)
+      await expect(expectStatus(`${base}/wrong-path`)).resolves.toBe(404);
+      // Valid pathname before ready() -> 503
+      await expect(expectStatus(`${base}/v1/realtime`)).resolves.toBe(503);
+      // Wrong pathname stays 404 even after ready()
+      gw.ready('AAAA');
+      await expect(expectStatus(`${base}/wrong-path`)).resolves.toBe(404);
+    } finally {
+      gw.close();
+    }
+  });
+
+  it('releases the backend slot cleanly after an immediate client close and forwards normal sessions', async () => {
+    const engineServer = new WebSocketServer({ host: '127.0.0.1', port: 0, path: '/backend' });
+    await once(engineServer, 'listening');
+    const mockEnginePort = (engineServer.address() as AddressInfo).port;
+    const engineSockets: WebSocket[] = [];
+    engineServer.on('connection', (sock) => {
+      engineSockets.push(sock);
+      sock.on('message', (data) => {
+        const msg = JSON.parse(data.toString());
+        if (msg.type === 'session.init') {
+          sock.send(JSON.stringify({ type: 'session.created', session_id: 'mock-local' }));
+        }
+      });
+    });
+    const gw = await gateway({ port: 0, enginePort: mockEnginePort });
+    gw.ready('AAAA');
+    try {
+      const url = `ws://127.0.0.1:${gw.port}/v1/realtime?mode=audio`;
+      // Probe-style client (e.g. Settings "Test connection") closes immediately on open.
+      const probe = new WebSocket(url);
+      await once(probe, 'open');
+      probe.close();
+      await once(probe, 'close');
+
+      // Wait briefly for upstream socket termination to release the slot.
+      const deadline = Date.now() + 2000;
+      while (engineSockets.some((s) => s.readyState !== WebSocket.CLOSED) && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+
+      // Subsequent normal client must connect, receive queue_done, and complete session.init.
+      const client = new WebSocket(url);
+      const received: Array<Record<string, unknown>> = [];
+      client.on('message', (raw) => received.push(JSON.parse(raw.toString())));
+      await once(client, 'open');
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('queue_done timeout')), 2000);
+        const check = () => {
+          if (received.some((m) => m.type === 'session.queue_done')) {
+            clearTimeout(timer);
+            resolve();
+          }
+        };
+        check();
+        client.on('message', check);
+      });
+      client.send(JSON.stringify({ type: 'session.init', payload: { fc_duplex: true } }));
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('session.created timeout')), 2000);
+        const check = () => {
+          if (received.some((m) => m.type === 'session.created')) {
+            clearTimeout(timer);
+            resolve();
+          }
+        };
+        check();
+        client.on('message', check);
+      });
+
+      // Concurrent second client is rejected with local_model_busy.
+      const second = new WebSocket(url);
+      const [code] = await once(second, 'close');
+      expect(code).toBe(1013);
+
+      client.close();
+      await once(client, 'close');
+    } finally {
+      gw.close();
+      for (const s of engineSockets) s.terminate();
+      await new Promise<void>((resolve) => engineServer.close(() => resolve()));
     }
   });
 });
