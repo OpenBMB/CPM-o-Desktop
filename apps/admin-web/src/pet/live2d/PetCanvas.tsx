@@ -7,7 +7,9 @@ import { usePetDrag, type PetDragTarget, type PetPointerBridge } from '../gestur
 import type { RolePackageInfo } from '../roles';
 import type { PetShell } from '../shell';
 import type { PetStatus } from '../status';
-import type { PetStage } from './stage';
+import { getPlaybackLevel } from '../../store/interactionSession';
+import type { PetStageContract } from './stage-contract';
+import { petStageRegistry } from './stage-registry';
 
 interface Props {
   shell: PetShell;
@@ -61,7 +63,7 @@ export function PetCanvas({
 }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<PetStage | null>(null);
+  const stageRef = useRef<PetStageContract | null>(null);
   const [stageReady, setStageReady] = useState(0);
   const hitDebugRef = useRef<HTMLDivElement | null>(null);
   const boundsDebugRef = useRef<HTMLDivElement | null>(null);
@@ -109,12 +111,11 @@ export function PetCanvas({
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return undefined;
     let disposed = false;
-    let stage: PetStage | null = null;
+    let stage: PetStageContract | null = null;
     let observer: ResizeObserver | null = null;
-    void import('./stage')
-      .then(({ PetStage: Stage }) => {
-        if (disposed) return;
-        const next = new Stage();
+    void petStageRegistry.create(role, { getPlaybackLevel })
+      .then((next) => {
+        if (disposed) { next.destroy(); return; }
         try {
           next.init(canvas, wrap.clientWidth, wrap.clientHeight);
         } catch (error) {

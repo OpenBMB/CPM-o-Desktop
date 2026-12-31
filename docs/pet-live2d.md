@@ -19,3 +19,41 @@ The built-in Nova and Orb work without Live2D. Obtain Cubism Core for Web and ch
 ```
 
 Open `/pet` and select the character from the menu. Check [manifest validation](../apps/admin-web/src/pet/roles.ts) if it is missing. Verify redistribution rights for the runtime and assets before packaging. See [desktop pet windows](desktop-pet.md).
+
+## Optional custom stage (source-build integration)
+
+The desktop pet's canvas host is renderer-independent at
+`apps/admin-web/src/pet/live2d/stage-contract.ts`. It owns the existing
+session status, pointer/drag/tap routing and exposes the current session owner's
+playback level. An adapter can reuse those signals without opening another
+microphone, voice connection or agent. Cubism and Orb stay unchanged.
+
+For an opt-in local build, implement `PetStageContract` and register a trusted
+factory by explicit source import in `stage-registry.ts` (the registry is empty
+by default). For example:
+
+```ts
+['example', async (host) => (await import('./example-stage')).createStage(host)]
+```
+
+A matching role index entry is data, not executable code:
+
+```json
+{
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "renderer": "custom",
+  "custom": { "adapter": "example", "model": "rig.json" }
+}
+```
+
+Unknown adapter IDs are skipped, including as default roles. The registry never
+imports a module path supplied by a role package; a role ZIP or manifest cannot
+install a renderer. A registered adapter is trusted application code and must
+validate its own assets/resources. Do not grant arbitrary role assets script
+execution, network or desktop privileges. When switching between canvas
+backends, the host creates a new canvas; an adapter must dispose resources and
+invalidate outstanding asset loads. No third-party runtime, model, or new license
+is bundled by this interface; distributors must review the adapter/runtime and
+character asset licenses separately.
