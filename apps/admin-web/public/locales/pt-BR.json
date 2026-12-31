@@ -4584,7 +4584,7 @@
       },
       "cua.speculative": {
         "label": "Planejar enquanto fala",
-        "help": "Enquanto você fala, solicita o modelo de instruções antecipadamente usando a transcrição provisória; quando a similaridade com a transcrição final for ≥85%, usa esse plano diretamente (entrada asr)."
+        "help": "No modo ASR, o planejamento começa enquanto você fala. O plano só é reutilizado se a transcrição provisória e a final forem idênticas, ignorando espaços no início e no fim. Caso contrário, um novo plano é criado com base na transcrição final."
       },
       "cua.o5PromptZh": {
         "label": "Prompt do MiniCPM-o 5.5 (chinês)",

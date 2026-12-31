@@ -3,7 +3,7 @@
  * worker 出 开口 / 临时字 / 定稿 → 主线程做「说话中提前规划」与执行调度。
  *
  * 提前规划（speculative）：临时字稳定（stableMs 内没变）就用它先发规划请求、只缓存不执行；
- * 判停出定稿后，与最近的提前规划比文字相似度（≥ SPEC_MATCH_MIN），命中直接复用（省掉一次完整的模型往返），
+ * 判停出定稿后，只复用文字与定稿一致的提前规划（忽略首尾空白，省掉一次完整的模型往返），
  * 落空则作废提前规划、用定稿重新规划。动作一律在定稿之后才开始执行——提前的只是「想」，不是「做」。
  *
  * 新的一句定稿到来时，上一句还在执行就取消它（新指令优先）。
@@ -18,8 +18,6 @@ import type { CuaRunner } from './runner';
 import type { CuaHelperObserveResult } from './types';
 import { cuaTrace } from './trace';
 
-/** 提前规划的文字与定稿相似度 ≥ 它即算命中。 */
-export const SPEC_MATCH_MIN = 0.85;
 /** 同时在途的提前规划上限（多了只留最新的）。 */
 const MAX_SPECULATIONS = 3;
 
@@ -194,11 +192,12 @@ export class CuaAsrAudioSession implements CuaAudioSession {
 
   /** endpointMs：说完 → 定稿（断句静音 + 定稿解码）。 */
   private onEndpoint(finalText: string, asrMs: number, endpointMs: number): void {
-    // 从最新的往前找相似度够的提前规划
+    // 一个数字、小数点或否定词就能改变操作。只忽略首尾空白，保留指令内部的所有字符。
+    const command = finalText.trim();
     let hit: Speculation | undefined;
     for (let i = this.speculations.length - 1; i >= 0; i -= 1) {
       const item = this.speculations[i];
-      if (item !== undefined && textSimilarity(item.text, finalText) >= SPEC_MATCH_MIN && item.stream?.error === undefined) {
+      if (item !== undefined && item.text.trim() === command && item.stream?.error === undefined) {
         hit = item;
         break;
       }
