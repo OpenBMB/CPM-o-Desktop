@@ -19,6 +19,8 @@ import { getPlaybackLevel } from '../../store/interactionSession';
 import { alphaMaskFrom, maskDecision, type AlphaMask, type MaskSource } from './mask';
 import type { RolePackageInfo } from '../roles';
 import type { PetStatus } from '../status';
+import type { PetStageContract, StageRect } from './stage-contract';
+export type { StageRect } from './stage-contract';
 
 PIXI.utils.skipHello();
 Live2DModel.registerTicker(PIXI.Ticker);
@@ -89,14 +91,7 @@ class ParamAdapter {
   }
 }
 
-export interface StageRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export class PetStage {
+export class PetStage implements PetStageContract {
   /** alpha mask 目标宽度（px）：128 足够勾出轮廓，读回开销可忽略。 */
   private static readonly MASK_TARGET_W = 128;
 

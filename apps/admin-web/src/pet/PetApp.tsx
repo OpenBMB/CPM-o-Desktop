@@ -40,6 +40,7 @@ import { CuaQuestionCard } from './CuaQuestionCard';
 import { cuaCaption, deriveCuaPetStatus } from './cua';
 import { createPointerBridge, usePassthroughRouting, usePetContextMenu, FLIP_HYSTERESIS_PX } from './gestures';
 import { PetCanvas } from './live2d/PetCanvas';
+import { petStageKey } from './live2d/stage-registry';
 import { MicPicker } from './MicPicker';
 import { OrbCanvas } from './orb/OrbCanvas';
 import { selectOrbActivity } from './orb/activity';
@@ -877,6 +878,7 @@ export function PetApp(): JSX.Element {
           </>
         ) : activeRole !== null ? (
           <PetCanvas
+            key={petStageKey(activeRole)}
             shell={shell}
             pointer={pointer}
             role={activeRole}

@@ -10,6 +10,8 @@
  *   Live2D 基准 medium 420×700 / 角色高 400，orb 基准 320×400 / 132；壳不复制公式，页面算好后用 pet_set_size 请求。
  */
 
+import { petStageRegistry } from './live2d/stage-registry';
+
 /** 内置角色清单地址。 */
 export const ROLE_INDEX_URL = '/pet/role-packages/index.json';
 
@@ -24,7 +26,9 @@ export interface RolePackageManifest {
   author?: string;
   license?: string;
   /** 渲染器：live2d（缺省）= Live2D 模型；orb = 灵动圆球（透明 WebP 动画）。 */
-  renderer?: 'live2d' | 'orb';
+  renderer?: 'live2d' | 'orb' | 'custom';
+  /** 仅引用本地构建已注册的 renderer id，model 为角色包内相对 JSON 路径。 */
+  custom?: { adapter: string; model: string };
   orbArt?: 'nova';
   live2d?: {
     /** 相对角色包目录的模型清单路径（Cubism 4 = *.model3.json；Cubism 2 = *.model.json）。 */
@@ -68,7 +72,14 @@ export function validateManifest(raw: unknown): string | null {
   if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(m.id)) return 'id 只能包含字母、数字、下划线和连字符，最长 64 字符';
   if (typeof m.name !== 'string' || !m.name) return '缺少 name';
   if (typeof m.version !== 'string') return '缺少 version';
-  if (m.renderer !== undefined && m.renderer !== 'live2d' && m.renderer !== 'orb') return 'renderer 只支持 live2d 或 orb';
+  if (m.renderer !== undefined && m.renderer !== 'live2d' && m.renderer !== 'orb' && m.renderer !== 'custom') return 'renderer 只支持 live2d、orb 或 custom';
+  if (m.renderer === 'custom') {
+    if (typeof m.custom !== 'object' || m.custom === null) return '缺少 custom';
+    const custom = m.custom as Record<string, unknown>;
+    if (typeof custom.adapter !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(custom.adapter)) return 'custom.adapter 非法';
+    if (typeof custom.model !== 'string' || !/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.json$/i.test(custom.model)) return 'custom.model 路径非法';
+    return null;
+  }
   // orb 渲染器：独立动图，不需要 live2d 资源
   if (m.renderer === 'orb') return null;
   const live2d = m.live2d as Record<string, unknown> | undefined;
@@ -79,7 +90,7 @@ export function validateManifest(raw: unknown): string | null {
 }
 
 /** 清单 JSON → 可用角色（跳过非法 / disabled 条目，补 baseUrl）；纯函数，便于单测。 */
-export function parseRoleIndex(raw: unknown): RolePackageInfo[] {
+export function parseRoleIndex(raw: unknown, hasCustom = petStageRegistry.hasCustom): RolePackageInfo[] {
   const list = typeof raw === 'object' && raw !== null ? (raw as { roles?: unknown }).roles : undefined;
   if (!Array.isArray(list)) return [];
   const roles: RolePackageInfo[] = [];
@@ -92,6 +103,10 @@ export function parseRoleIndex(raw: unknown): RolePackageInfo[] {
     }
     const manifest = item as RolePackageManifest;
     if (manifest.disabled === true || seen.has(manifest.id)) continue;
+    if (manifest.renderer === 'custom' && !hasCustom(manifest.custom!.adapter)) {
+      console.warn('[pet] 跳过未注册渲染器的角色包', manifest.id);
+      continue;
+    }
     seen.add(manifest.id);
     roles.push({ ...manifest, baseUrl: roleBaseUrl(manifest.id) });
   }
