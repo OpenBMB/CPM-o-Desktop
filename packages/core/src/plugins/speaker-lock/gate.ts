@@ -64,6 +64,7 @@ export function l2Normalize(v: Float32Array): Float32Array {
   return out;
 }
 
+/** 余弦相似度（两侧均须已 L2 归一化 → 点积即是）。 */
 function cosine(a: Float32Array, b: Float32Array): number {
   const n = Math.min(a.length, b.length);
   let sum = 0;
@@ -172,26 +173,29 @@ export class SpeakerGate {
     if (durationSec < this.minScoreSec) return done('skip', 'too_short_to_score');
     if (embedding === null || embedding.length === 0) return done('unavailable', 'no_embedding');
 
+    // CAM++ 输出未归一化（范数约 11–13）：打分与混入前先归一化，否则分数被范数放大、越过阈值，混入时也压过时长权重。
+    const unit = l2Normalize(new Float32Array(embedding));
+
     if (this.centroid === undefined) {
       if (!allowEnroll) return done('skip', 'enroll_not_allowed');
       if (durationSec < this.minEnrollSec) return done('skip', 'too_short_to_enroll');
-      this.centroid = l2Normalize(new Float32Array(embedding));
+      this.centroid = unit;
       this.enrolledSec = Math.min(durationSec, this.maxEnrollSec);
       return done('enroll', 'first_utterance');
     }
 
-    const score = cosine(embedding, this.centroid);
+    const score = cosine(unit, this.centroid);
     if (!Number.isFinite(score)) return done('unavailable', 'non_finite_score');
 
     if (score >= this.acceptThreshold) {
-      if (allowEnroll && this.source !== SPEAKER_SOURCE_USER) this.blend(embedding, durationSec);
+      if (allowEnroll && this.source !== SPEAKER_SOURCE_USER) this.blend(unit, durationSec);
       return done('pass', 'match', score, true);
     }
 
     // 预热期：中心向量积累不足，分数更多反映样本量而非说话人身份，既不拦人也不据分数决定混不混。
     // 代价是开头几秒里的第二个说话人也会被混进去；受不了这个的场景用账号级声纹（seed），跳过预热且永不混合。
     if (this.enrolledSec < this.trustEnrollSec) {
-      if (allowEnroll && this.source !== SPEAKER_SOURCE_USER) this.blend(embedding, durationSec);
+      if (allowEnroll && this.source !== SPEAKER_SOURCE_USER) this.blend(unit, durationSec);
       if (score <= this.rejectThreshold) return done('pass', 'warmup', score, true);
       return done('pass', 'uncertain', score, true);
     }
@@ -201,6 +205,7 @@ export class SpeakerGate {
     return done('pass', 'uncertain', score, true);
   }
 
+  /** 按时长加权混入中心向量；embedding 须已 L2 归一化。 */
   private blend(embedding: Float32Array, duration: number): void {
     if (this.enrolledSec >= this.maxEnrollSec || this.centroid === undefined) return;
     const weight = Math.min(duration, this.maxEnrollSec);

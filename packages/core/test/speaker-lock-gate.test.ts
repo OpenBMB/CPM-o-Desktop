@@ -53,6 +53,39 @@ describe('speaker-lock / SpeakerGate', () => {
     expect(isHardReject(reject)).toBe(true);
   });
 
+  it('未归一化的嵌入（CAM++ 原始输出范数约 11–13）按真实余弦打分：另一个人不能靠范数越过阈值', () => {
+    const gate = new SpeakerGate({ mode: 'enforce', acceptThreshold: 0.35, rejectThreshold: 0.25, minEnrollSec: 1.5, trustEnrollSec: 1 });
+    gate.decide(new Float32Array([12, 0, 0, 0]), 3, true);
+
+    const other = gate.decide(new Float32Array([2.2, 10.8, 0, 0]), 2, false); // 范数 ≈ 11.02，cos ≈ 0.20
+    expect(other.score).toBeCloseTo(2.2 / Math.hypot(2.2, 10.8), 5);
+    expect(other).toMatchObject({ decision: 'reject', reason: 'mismatch', hasScore: true });
+    expect(isHardReject(other)).toBe(true);
+
+    const owner = gate.decide(new Float32Array([6, 0, 10.4, 0]), 2, false); // 范数 ≈ 12.01，cos ≈ 0.50
+    expect(owner.score).toBeCloseTo(6 / Math.hypot(6, 10.4), 5);
+    expect(owner).toMatchObject({ decision: 'pass', reason: 'match' });
+  });
+
+  it('未归一化的嵌入混入中心向量时只按时长加权，不按范数加权', () => {
+    const gate = new SpeakerGate({ mode: 'enforce', minEnrollSec: 1.5, maxEnrollSec: 10, trustEnrollSec: 6 });
+    gate.decide(new Float32Array([12, 0, 0, 0]), 3, true);
+    gate.decide(new Float32Array([0, 12, 0, 0]), 4, true); // 预热期混入：中心向量方向应为 (3, 4)
+    expect(gate.decide(vec(1, 0, 0, 0), 2, false).score).toBeCloseTo(0.6, 5);
+    expect(gate.decide(vec(0, 1, 0, 0), 2, false).score).toBeCloseTo(0.8, 5);
+  });
+
+  it('非有限嵌入 → unavailable(non_finite_score)；全零嵌入得 0 分；两者都不改动中心向量', () => {
+    const gate = new SpeakerGate({ mode: 'enforce', minEnrollSec: 1.5, trustEnrollSec: 1 });
+    gate.decide(new Float32Array([12, 0, 0, 0]), 3, true);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(gate.decide(new Float32Array([bad, 1, 0, 0]), 2, true), `bad=${bad}`).toMatchObject({ decision: 'unavailable', reason: 'non_finite_score', hasScore: false });
+    }
+    expect(gate.decide(new Float32Array(4), 2, true)).toMatchObject({ decision: 'reject', reason: 'mismatch', score: 0, hasScore: true });
+    expect(gate.decide(vec(1, 0, 0, 0), 2, false).score).toBeCloseTo(1, 5);
+    expect(gate.enrolledSeconds).toBe(3);
+  });
+
   it('预热期只观察不拒绝，且拒绝区的话也要混入中心向量，门才走得出预热', () => {
     const gate = new SpeakerGate({ mode: 'enforce', acceptThreshold: 0.6, rejectThreshold: 0.4, minEnrollSec: 1.5, minScoreSec: 0.5, maxEnrollSec: 10, trustEnrollSec: 6 });
     expect(gate.decide(vec(1, 0, 0, 0), 2.5, true).decision).toBe('enroll');
